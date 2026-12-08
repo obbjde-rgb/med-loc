@@ -1,0 +1,21 @@
+[
+  {
+    "id": "app_0665147e",
+    "name": "context7",
+    "category": "local",
+    "description": "",
+    "baseUrl": "https://mcp.context7.com",
+    "healthPath": "",
+    "mcpEndpointPath": "/mcp",
+    "authType": "api_key",
+    "authHeaderName": "Authorization",
+    "hasToken": true,
+    "maskedToken": "ctx••••ff06",
+    "enabled": true,
+    "createdAt": "2026-12-08T16:16:20.941Z",
+    "updatedAt": "2026-12-08T16:16:20.941Z",
+    "lastStatus": "online",
+    "lastTestedAt": "2026-12-08T20:48:09.131Z",
+    "lastStatusMessage": "HTTP 200 (426ms)"
+  }
+]

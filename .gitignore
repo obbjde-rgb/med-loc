@@ -8,8 +8,11 @@ coverage/
 .env*
 !.env.example
 
-# local shared runtime data (chat logs, secrets, settings)
-.midad-shared/
+# runtime/local secrets & logs (keep keys out)
+.midad-shared/*.secret.json
+.midad-shared/chat-logs.json
+.midad-shared/uploads/
+.midad-shared/clipboard/
 .aistudio/
 
 # local env
