@@ -58,25 +58,11 @@ export default defineConfig(() => {
           ],
           screenshots: [
             {
-              src: '/screenshots/quran-workspace.png',
-              sizes: '960x540',
-              type: 'image/png',
-              form_factor: 'wide',
-              label: 'القرآن الكريم بالتجويد الملون ومواقيت الصلاة وبث الحرمين',
-            },
-            {
               src: '/screenshots/opencode-cockpit.png',
               sizes: '960x540',
               type: 'image/png',
               form_factor: 'wide',
               label: 'بيئة OpenCode مع بث SSE المباشر والأدوات الـ 58 وشريط الأذونات',
-            },
-            {
-              src: '/screenshots/islamic-encyclopedia.png',
-              sizes: '960x540',
-              type: 'image/png',
-              form_factor: 'wide',
-              label: 'الموسوعة الفقهية والحديثية والأذكار والمسبحة الرقمية',
             },
             {
               src: '/screenshots/mobile-dark.jpg',

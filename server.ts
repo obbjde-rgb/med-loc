@@ -217,9 +217,7 @@ async function bootstrap() {
         icons: ['/icon.svg', '/pwa-192x192.png', '/pwa-512x512.png', '/pwa-maskable-512x512.png', '/apple-touch-icon.png', '/favicon.ico'],
         ogBanner: '/og-banner.jpg',
         screenshots: [
-          { title: 'القرآن بالتجويد الملون والحرمين', url: '/screenshots/quran-workspace.png', kind: 'desktop' },
           { title: 'بيئة OpenCode والبث المباشر SSE', url: '/screenshots/opencode-cockpit.png', kind: 'desktop' },
-          { title: 'الموسوعة والأذكار والمسبحة', url: '/screenshots/islamic-encyclopedia.png', kind: 'desktop' },
           { title: 'واجهة الهاتف الداكنة (حقيقية)', url: '/screenshots/mobile-dark.jpg', kind: 'mobile' },
           { title: 'واجهة الهاتف الفاتحة (حقيقية)', url: '/screenshots/mobile-light.jpg', kind: 'mobile' },
         ],

@@ -37,13 +37,9 @@
 
 ## لقطات الشاشة (Screenshots)
 
-| المصحف بالتجويد الملون والحرمين | بيئة OpenCode والبث الحي SSE | الموسوعة والأذكار والمسبحة |
+| بيئة OpenCode والبث الحي SSE | واجهة الجوال الداكنة | واجهة الجوال الفاتحة |
 | :---: | :---: | :---: |
-| ![القرآن الكريم](public/screenshots/quran-workspace.png) | ![بيئة OpenCode](public/screenshots/opencode-cockpit.png) | ![الموسوعة والأذكار](public/screenshots/islamic-encyclopedia.png) |
-
-| واجهة الجوال الداكنة | واجهة الجوال الفاتحة |
-| :---: | :---: |
-| ![الهاتف داكن](public/screenshots/mobile-dark.jpg) | ![الهاتف فاتح](public/screenshots/mobile-light.jpg) |
+| ![بيئة OpenCode](public/screenshots/opencode-cockpit.png) | ![الهاتف داكن](public/screenshots/mobile-dark.jpg) | ![الهاتف فاتح](public/screenshots/mobile-light.jpg) |
 
 ---
 
