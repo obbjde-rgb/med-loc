@@ -1,0 +1,16 @@
+[chatui] listening on http://0.0.0.0:8787
+[chatui] opencode upstream: http://127.0.0.1:4096  model=opencode/big-pickle
+[chatui] upstream event bus connected
+[chatui] listening on http://0.0.0.0:3001
+[chatui] opencode upstream: http://127.0.0.1:4096  model=opencode/big-pickle
+[chatui] upstream event bus connected
+[chatui] listening on http://0.0.0.0:3001
+[chatui] opencode upstream: http://127.0.0.1:4096  model=opencode/big-pickle
+[chatui] upstream event bus connected
+[chatui] event bus dropped: terminated
+[chatui] listening on http://0.0.0.0:3001
+[chatui] opencode upstream: http://127.0.0.1:4096  model=opencode/big-pickle
+[chatui] upstream event bus connected
+[chatui] listening on http://0.0.0.0:3001
+[chatui] opencode upstream: http://127.0.0.1:4096  model=opencode/big-pickle
+[chatui] upstream event bus connected

@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>مداد الرحمن · الدردشة الحية</title>
+<meta name="theme-color" content="#0b1220" />
+<style>
+  :root{
+    --bg:#0b1220;
+    --bg2:#0e1a2b;
+    --panel:rgba(255,255,255,.045);
+    --panel-2:rgba(255,255,255,.07);
+    --border:rgba(255,255,255,.09);
+    --border-strong:rgba(255,255,255,.16);
+    --txt:#eaf1fb;
+    --muted:#94a6c0;
+    --emerald:#10b981;
+    --emerald-2:#34d399;
+    --gold:#e7c66b;
+    --gold-2:#f4d98a;
+    --danger:#f0616d;
+    --user1:#0f7a5c;
+    --user2:#0b5f49;
+    --radius:18px;
+    --shadow:0 18px 50px -20px rgba(0,0,0,.75);
+    --font:"Segoe UI","Tahoma","Noto Naskh Arabic","Noto Kufi Arabic",system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;font-family:var(--font);color:var(--txt);
+    background:
+      radial-gradient(1100px 700px at 100% -10%, rgba(16,185,129,.14), transparent 60%),
+      radial-gradient(900px 600px at 0% 110%, rgba(231,198,107,.10), transparent 55%),
+      linear-gradient(160deg,#080e18 0%, #0b1220 45%, #0a1524 100%);
+    -webkit-font-smoothing:antialiased;overflow:hidden;
+  }
+  .app{height:100dvh;display:flex;flex-direction:column;max-width:1000px;margin:0 auto;position:relative}
+
+  /* Header */
+  header{
+    display:flex;align-items:center;gap:14px;padding:14px 20px;
+    border-bottom:1px solid var(--border);
+    background:linear-gradient(180deg, rgba(10,18,30,.92), rgba(10,18,30,.65));
+    backdrop-filter:blur(14px);position:sticky;top:0;z-index:20;
+  }
+  .logo{
+    width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:0 0 auto;
+    background:linear-gradient(145deg, rgba(16,185,129,.22), rgba(231,198,107,.18));
+    border:1px solid var(--border-strong);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 8px 22px -10px rgba(16,185,129,.7);
+  }
+  .logo svg{width:26px;height:26px}
+  .titles{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .titles h1{
+    margin:0;font-size:17px;font-weight:800;letter-spacing:.2px;
+    background:linear-gradient(90deg,var(--emerald-2),var(--gold-2));
+    -webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap;
+  }
+  .titles .sub{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .pill{
+    display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;
+    background:var(--panel-2);border:1px solid var(--border);font-size:10.5px;color:#cfe0f5;
+  }
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 3px rgba(148,166,192,.14)}
+  .dot.ok{background:var(--emerald);box-shadow:0 0 0 3px rgba(16,185,129,.18)}
+  .dot.bad{background:var(--danger);box-shadow:0 0 0 3px rgba(240,97,109,.16)}
+  .spacer{flex:1}
+  .hbtn{
+    display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border-radius:12px;cursor:pointer;
+    background:var(--panel);border:1px solid var(--border);color:var(--txt);font-family:inherit;font-size:12.5px;
+    transition:.18s;
+  }
+  .hbtn:hover{background:var(--panel-2);border-color:var(--border-strong);transform:translateY(-1px)}
+  .hbtn svg{width:16px;height:16px}
+
+  /* Messages */
+  main{flex:1;overflow-y:auto;overflow-x:hidden;padding:22px 18px 8px;scroll-behavior:smooth}
+  main::-webkit-scrollbar{width:10px}
+  main::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:8px;border:3px solid transparent;background-clip:content-box}
+
+  .welcome{max-width:620px;margin:5vh auto 0;text-align:center;padding:0 8px;animation:fade .5s ease}
+  .welcome .big{
+    width:74px;height:74px;margin:0 auto 18px;border-radius:22px;display:grid;place-items:center;
+    background:linear-gradient(145deg, rgba(16,185,129,.2), rgba(231,198,107,.16));
+    border:1px solid var(--border-strong);box-shadow:0 18px 50px -18px rgba(16,185,129,.7);
+  }
+  .welcome .big svg{width:40px;height:40px}
+  .welcome h2{margin:0 0 8px;font-size:22px;font-weight:800}
+  .welcome p{margin:0 auto 22px;color:var(--muted);font-size:14px;line-height:1.8;max-width:440px}
+  .sugs{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:560px;margin:0 auto}
+  .sug{
+    text-align:right;padding:13px 15px;border-radius:14px;cursor:pointer;font-family:inherit;font-size:13px;color:var(--txt);
+    background:var(--panel);border:1px solid var(--border);transition:.18s;display:flex;gap:10px;align-items:flex-start;line-height:1.5;
+  }
+  .sug:hover{background:var(--panel-2);border-color:rgba(16,185,129,.45);transform:translateY(-2px)}
+  .sug .ic{color:var(--emerald-2);flex:0 0 auto;margin-top:1px}
+  .sug .ic svg{width:17px;height:17px}
+
+  .msg{display:flex;gap:11px;margin:0 0 20px;animation:fade .28s ease;align-items:flex-start}
+  .msg.user{flex-direction:row-reverse}
+  .avatar{
+    width:36px;height:36px;border-radius:12px;flex:0 0 auto;display:grid;place-items:center;
+    border:1px solid var(--border);background:var(--panel-2);
+  }
+  .avatar svg{width:19px;height:19px}
+  .msg.assistant .avatar{background:linear-gradient(145deg,rgba(16,185,129,.2),rgba(231,198,107,.14));color:var(--emerald-2)}
+  .msg.user .avatar{background:linear-gradient(145deg,var(--user1),var(--user2));color:#eafff6}
+  .body{min-width:0;max-width:min(78%, 720px);display:flex;flex-direction:column;gap:9px}
+  .msg.user .body{align-items:flex-start}
+  .bubble{
+    padding:13px 16px;border-radius:var(--radius);font-size:14.5px;line-height:1.85;word-wrap:break-word;overflow-wrap:anywhere;
+    border:1px solid var(--border);background:var(--panel);box-shadow:var(--shadow);
+  }
+  .msg.user .bubble{
+    background:linear-gradient(145deg,var(--user1),var(--user2));
+    border-color:rgba(16,185,129,.45);border-top-right-radius:6px;color:#f2fffb;
+  }
+  .msg.assistant .bubble{border-top-left-radius:6px;background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.03))}
+  .bubble p{margin:0 0 9px}
+  .bubble p:last-child{margin-bottom:0}
+  .bubble h3,.bubble h4,.bubble h5,.bubble h6{margin:14px 0 8px;font-size:15px;color:#fff}
+  .bubble ul,.bubble ol{margin:8px 0;padding-inline-start:22px}
+  .bubble li{margin:4px 0}
+  .bubble a{color:var(--emerald-2);text-decoration:underline;text-underline-offset:2px}
+  .bubble blockquote{margin:10px 0;padding:8px 14px;border-inline-start:3px solid var(--gold);background:rgba(231,198,107,.07);border-radius:8px;color:#f2e9cc}
+  .bubble code{font-family:"JetBrains Mono","Cascadia Code",Consolas,monospace;font-size:12.5px;background:rgba(0,0,0,.35);padding:2px 6px;border-radius:6px;color:#ffe9a8}
+  .bubble pre{margin:10px 0;padding:14px;border-radius:12px;background:#060b13;border:1px solid var(--border);overflow:auto}
+  .bubble pre code{background:none;padding:0;color:#d7e3f4;font-size:12.5px;line-height:1.6}
+  .cursor{display:inline-block;width:8px;height:17px;background:var(--emerald-2);border-radius:2px;vertical-align:-2px;margin-inline-start:2px;animation:blink 1s steps(2) infinite}
+  @keyframes blink{0%,50%{opacity:1}50.1%,100%{opacity:0}}
+
+  .reasoning{border:1px solid var(--border);border-radius:12px;background:rgba(231,198,107,.05);overflow:hidden;width:100%}
+  .reasoning summary{cursor:pointer;list-style:none;padding:9px 13px;font-size:12.5px;color:var(--gold-2);display:flex;align-items:center;gap:8px;user-select:none}
+  .reasoning summary::-webkit-details-marker{display:none}
+  .reasoning summary .chev{transition:.2s}
+  .reasoning[open] summary .chev{transform:rotate(180deg)}
+  .reasoning .rtext{padding:0 14px 12px;font-size:13px;line-height:1.8;color:#cdd8e6;white-space:pre-wrap}
+
+  .tools{display:flex;flex-direction:column;gap:7px;width:100%}
+  .tool{
+    display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:11px;font-size:12.5px;
+    background:rgba(255,255,255,.04);border:1px solid var(--border);
+  }
+  .tool .tic{width:16px;height:16px;display:grid;place-items:center;color:var(--emerald-2);flex:0 0 auto}
+  .tool.running .tic{color:var(--gold)} .tool.error .tic{color:var(--danger)}
+  .tool .tname{font-weight:700;color:#dfe9f7}
+  .tool .ttl{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+  .spinner{width:14px;height:14px;border-radius:50%;border:2px solid rgba(231,198,107,.3);border-top-color:var(--gold);animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .meta{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:11px;padding:0 4px}
+  .copy{background:none;border:none;color:var(--muted);cursor:pointer;font-family:inherit;font-size:11px;display:inline-flex;gap:4px;align-items:center;padding:2px 4px;border-radius:6px}
+  .copy:hover{color:var(--txt);background:var(--panel-2)}
+  .copy svg{width:13px;height:13px}
+
+  /* Permission bar */
+  #perm{max-width:1000px;width:100%;padding:0 18px}
+  .permcard{
+    display:none;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 15px;margin-bottom:10px;border-radius:14px;
+    background:linear-gradient(145deg,rgba(231,198,107,.12),rgba(240,97,109,.08));
+    border:1px solid rgba(231,198,107,.4);animation:fade .3s ease;
+  }
+  .permcard.show{display:flex}
+  .permcard .ptxt{flex:1;min-width:180px;font-size:13px;line-height:1.6}
+  .permcard .ptxt b{color:var(--gold-2)}
+  .permcard code{background:rgba(0,0,0,.35);padding:1px 6px;border-radius:5px;font-size:12px;color:#ffe9a8}
+  .pbtn{padding:7px 13px;border-radius:9px;border:1px solid var(--border-strong);cursor:pointer;font-family:inherit;font-size:12.5px;background:var(--panel-2);color:var(--txt);transition:.15s}
+  .pbtn.allow{background:linear-gradient(145deg,#0f7a5c,#0b5f49);border-color:rgba(16,185,129,.5)}
+  .pbtn.always{background:linear-gradient(145deg,#8a6d1f,#6b5316);border-color:rgba(231,198,107,.5)}
+  .pbtn.deny{background:rgba(240,97,109,.16);border-color:rgba(240,97,109,.45);color:#ffd7db}
+  .pbtn:hover{transform:translateY(-1px);filter:brightness(1.08)}
+
+  /* Composer */
+  footer{padding:12px 18px 18px;background:linear-gradient(180deg,transparent,rgba(8,14,24,.8) 35%)}
+  .composer{
+    display:flex;align-items:flex-end;gap:10px;padding:10px 10px 10px 14px;border-radius:20px;
+    background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.035));
+    border:1px solid var(--border-strong);box-shadow:0 16px 40px -22px rgba(0,0,0,.9);transition:.2s;
+  }
+  .composer:focus-within{border-color:rgba(16,185,129,.55);box-shadow:0 0 0 3px rgba(16,185,129,.12),0 16px 40px -22px rgba(0,0,0,.9)}
+  textarea{
+    flex:1;background:none;border:none;outline:none;resize:none;color:var(--txt);font-family:inherit;
+    font-size:14.5px;line-height:1.7;max-height:170px;padding:8px 6px;min-height:24px;
+  }
+  textarea::placeholder{color:#7b8ca6}
+  .cbtn{
+    width:44px;height:44px;border-radius:14px;border:none;cursor:pointer;display:grid;place-items:center;flex:0 0 auto;transition:.18s;
+    background:linear-gradient(145deg,var(--emerald),#0a8f66);color:#04120c;box-shadow:0 8px 22px -8px rgba(16,185,129,.8);
+  }
+  .cbtn:hover{transform:translateY(-1px) scale(1.03);filter:brightness(1.06)}
+  .cbtn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+  .cbtn svg{width:20px;height:20px}
+  .cbtn.stop{background:linear-gradient(145deg,#f0616d,#c83945);color:#fff;box-shadow:0 8px 22px -8px rgba(240,97,109,.7)}
+  .hint{text-align:center;color:#61738c;font-size:10.5px;margin-top:9px;letter-spacing:.1px}
+
+  .err{
+    padding:11px 14px;border-radius:12px;background:rgba(240,97,109,.12);border:1px solid rgba(240,97,109,.4);
+    color:#ffd7db;font-size:13px;line-height:1.7;
+  }
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  @media(max-width:640px){
+    header{padding:11px 14px;gap:10px}
+    .titles h1{font-size:15px}
+    main{padding:16px 12px 4px}
+    .body{max-width:86%}
+    .sugs{grid-template-columns:1fr}
+    footer{padding:10px 12px 14px}
+    #perm{padding:0 12px}
+    .welcome{margin-top:2vh}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="url(#g)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#e7c66b"/>
+        </linearGradient></defs>
+        <path d="M12 2.5l2.1 5.1 5.4.5-4.1 3.6 1.2 5.3L12 14.4 7.4 17l1.2-5.3L4.5 8.1l5.4-.5z"/>
+        <path d="M5 21l3.2-3.2" opacity=".6"/>
+      </svg>
+    </div>
+    <div class="titles">
+      <h1>مداد الرحمن · الدردشة الحية</h1>
+      <div class="sub">
+        <span class="pill"><span style="opacity:.8">النموذج</span> big-pickle</span>
+        <span class="pill"><span style="opacity:.8">الوكيل</span> build</span>
+        <span class="pill"><span id="dot" class="dot"></span><span id="status">جارٍ الاتصال…</span></span>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <button class="hbtn" id="newChat" title="محادثة جديدة">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      جديدة
+    </button>
+  </header>
+
+  <main id="scroll">
+    <div id="messages"></div>
+    <div class="welcome" id="welcome">
+      <div class="big">
+        <svg viewBox="0 0 24 24" fill="none" stroke="url(#g2)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#e7c66b"/></linearGradient></defs>
+          <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.9L3 21l1.9-5.1A8.4 8.4 0 1 1 21 11.5z"/>
+          <path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/>
+        </svg>
+      </div>
+      <h2>أهلاً بك في مداد الرحمن</h2>
+      <p>واجهة دردشة حيّة متصلة بنفس محرّك هذه الجلسة (OpenCode · big-pickle). اسأل، برمج، أو ابحث — مع عرض الأدوات والتفكير لحظة بلحظة.</p>
+      <div class="sugs" id="sugs"></div>
+    </div>
+  </main>
+
+  <div id="perm"><div class="permcard" id="permCard">
+    <div class="ptxt" id="permText"></div>
+    <button class="pbtn allow" data-r="once">سماح مرة</button>
+    <button class="pbtn always" data-r="always">دائماً</button>
+    <button class="pbtn deny" data-r="reject">رفض</button>
+  </div></div>
+
+  <footer>
+    <div class="composer">
+      <textarea id="input" rows="1" placeholder="اكتب رسالتك…  (Enter للإرسال، Shift+Enter لسطر جديد)"></textarea>
+      <button class="cbtn" id="send" title="إرسال">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
+      </button>
+      <button class="cbtn stop" id="stop" title="إيقاف" style="display:none">
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+      </button>
+    </div>
+    <div class="hint">مداد الرحمن · يعمل بنفس معرف الجلسة · قد تتطلب بعض الأدوات موافقتك</div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const messagesEl = $("#messages");
+  const scrollEl = $("#scroll");
+  const welcomeEl = $("#welcome");
+  const inputEl = $("#input");
+  const sendBtn = $("#send");
+  const stopBtn = $("#stop");
+  const dotEl = $("#dot");
+  const statusEl = $("#status");
+  const permCard = $("#permCard");
+  const permText = $("#permText");
+
+  // Token from ?t=... or storage
+  const urlT = new URLSearchParams(location.search).get("t");
+  const TOKEN = urlT || sessionStorage.getItem("chat_token") || "";
+  if (urlT) sessionStorage.setItem("chat_token", urlT);
+
+  let sessionId = localStorage.getItem("chat_session") || "";
+  let streaming = false;
+  let currentAbort = null;
+  let pendingPermission = null;
+
+  const api = (p, opts = {}) =>
+    fetch(p, { ...opts, headers: { "content-type": "application/json", "x-chat-token": TOKEN, ...(opts.headers || {}) } });
+
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  function inlineMd(s) {
+    s = esc(s);
+    s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+    s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    return s;
+  }
+  function renderText(text) {
+    const lines = text.split("\n");
+    let out = "", list = null;
+    const close = () => { if (list) { out += `</${list}>`; list = null; } };
+    for (const line of lines) {
+      if (/^\s*$/.test(line)) { close(); continue; }
+      let m;
+      if ((m = line.match(/^(#{1,6})\s+(.*)$/))) { close(); const l = Math.min(m[1].length + 2, 6); out += `<h${l}>${inlineMd(m[2])}</h${l}>`; continue; }
+      if ((m = line.match(/^\s*[-*]\s+(.*)$/))) { if (list !== "ul") { close(); out += "<ul>"; list = "ul"; } out += `<li>${inlineMd(m[1])}</li>`; continue; }
+      if ((m = line.match(/^\s*\d+\.\s+(.*)$/))) { if (list !== "ol") { close(); out += "<ol>"; list = "ol"; } out += `<li>${inlineMd(m[1])}</li>`; continue; }
+      if ((m = line.match(/^>\s?(.*)$/))) { close(); out += `<blockquote>${inlineMd(m[1])}</blockquote>`; continue; }
+      close(); out += `<p>${inlineMd(line)}</p>`;
+    }
+    close();
+    return out;
+  }
+  function md(src) {
+    const parts = src.split("```");
+    let html = "";
+    parts.forEach((part, i) => {
+      if (i % 2 === 1) {
+        const nl = part.indexOf("\n");
+        const code = nl >= 0 ? part.slice(nl + 1) : part;
+        html += `<pre><code>${esc(code.replace(/\n$/, ""))}</code></pre>`;
+      } else html += renderText(part);
+    });
+    return html;
+  }
+
+  const svg = {
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
+    bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>',
+    tool: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-6 6 2 2 6-6a4 4 0 0 0 5.4-5.4l-2.3 2.3-2-2z"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+    chev: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="m6 9 6 6 6-6"/></svg>',
+  };
+
+  function nearBottom() { return scrollEl.scrollHeight - scrollEl.scrollTop - scrollEl.clientHeight < 160; }
+  function scrollDown(force) { if (force || nearBottom()) scrollEl.scrollTop = scrollEl.scrollHeight; }
+
+  function makeMessage(role) {
+    const wrap = document.createElement("div");
+    wrap.className = "msg " + role;
+    wrap.innerHTML = `<div class="avatar">${role === "user" ? svg.user : svg.bot}</div><div class="body"></div>`;
+    const body = wrap.querySelector(".body");
+    const m = { role, el: wrap, body, text: "", reasoning: "", tools: {}, parts: [], nodes: { reasoning: null, tools: null, bubble: null, meta: null } };
+    if (role === "assistant") {
+      m.nodes.bubble = document.createElement("div");
+      m.nodes.bubble.className = "bubble";
+      body.appendChild(m.nodes.bubble);
+    } else {
+      m.nodes.bubble = document.createElement("div");
+      m.nodes.bubble.className = "bubble";
+      body.appendChild(m.nodes.bubble);
+    }
+    messagesEl.appendChild(wrap);
+    return m;
+  }
+
+  function renderAssistant(m, streamingNow) {
+    // reasoning
+    if (m.reasoning) {
+      if (!m.nodes.reasoning) {
+        const d = document.createElement("details");
+        d.className = "reasoning";
+        d.innerHTML = `<summary>${svg.chev}<span>إظهار التفكير</span></summary><div class="rtext"></div>`;
+        m.body.insertBefore(d, m.body.firstChild);
+        m.nodes.reasoning = d;
+      }
+      m.nodes.reasoning.querySelector(".rtext").textContent = m.reasoning;
+    }
+    // tools
+    const toolKeys = Object.keys(m.tools);
+    if (toolKeys.length) {
+      if (!m.nodes.tools) {
+        const c = document.createElement("div");
+        c.className = "tools";
+        m.body.insertBefore(c, m.nodes.bubble);
+        m.nodes.tools = c;
+      }
+      m.nodes.tools.innerHTML = "";
+      for (const k of toolKeys) {
+        const t = m.tools[k];
+        const run = t.status === "running" || t.status === "pending";
+        const el = document.createElement("div");
+        el.className = "tool " + (t.status === "error" ? "error" : run ? "running" : "completed");
+        el.innerHTML = `<span class="tic">${run ? '<span class="spinner"></span>' : svg.check}</span>
+          <span class="tname">${esc(t.tool || "tool")}</span>
+          <span class="ttl">${esc(t.title || t.status || "")}</span>`;
+        m.nodes.tools.appendChild(el);
+      }
+    }
+    // bubble text
+    const html = m.text ? md(m.text) : "";
+    m.nodes.bubble.innerHTML = html + (streamingNow ? '<span class="cursor"></span>' : "");
+    // meta
+    if (!streamingNow && m.text) {
+      if (!m.nodes.meta) {
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        meta.innerHTML = `<button class="copy">${svg.copy}<span>نسخ</span></button>`;
+        meta.querySelector(".copy").onclick = async (e) => {
+          try { await navigator.clipboard.writeText(m.text); const s = e.currentTarget.querySelector("span"); s.textContent = "تم النسخ"; setTimeout(() => (s.textContent = "نسخ"), 1400); } catch {}
+        };
+        m.body.appendChild(meta);
+        m.nodes.meta = meta;
+      }
+    }
+  }
+
+  function applyPart(m, part) {
+    if (!part) return;
+    if (part.type === "text") { m.text = part.text || ""; }
+    else if (part.type === "reasoning") { m.reasoning = part.text || ""; }
+    else if (part.type === "tool") {
+      const key = part.callID || part.id;
+      const st = part.state?.status || "running";
+      m.tools[key] = { tool: part.tool, status: st === "pending" ? "running" : st, title: part.state?.title || "" };
+    }
+  }
+
+  function setBusy(on) {
+    streaming = on;
+    sendBtn.style.display = on ? "none" : "grid";
+    stopBtn.style.display = on ? "grid" : "none";
+    statusEl.textContent = on ? "يكتب…" : "متصل";
+    dotEl.className = "dot " + (on ? "" : "ok");
+    inputEl.disabled = false;
+  }
+
+  // Permissions can arrive in bursts (the model may issue several tool calls in
+  // one step). Keep a queue so every ask is eventually answered; otherwise the
+  // unanswered ones block the run forever and the stream never reaches idle.
+  let permQueue = [];
+  function renderPerm() {
+    pendingPermission = permQueue[0] || null;
+    if (!pendingPermission) { permCard.classList.remove("show"); return; }
+    const data = pendingPermission;
+    const p = data.permission || "أداة";
+    const pats = (data.patterns || []).slice(0, 3).map((x) => `<code>${esc(String(x))}</code>`).join("، ");
+    const more = permQueue.length > 1 ? ` <span style="opacity:.65">(+${permQueue.length - 1})</span>` : "";
+    permText.innerHTML = `طلب الوكيل إذناً لاستخدام <b>${esc(String(p))}</b>${pats ? " على " + pats : ""}.${more}`;
+    permCard.classList.add("show");
+  }
+  function showPerm(data) { permQueue.push(data); renderPerm(); }
+  function hidePerm() { permQueue = []; renderPerm(); }
+  async function answerPerm(data, response) {
+    if (!data) return;
+    try { await api("/api/permission", { method: "POST", body: JSON.stringify({ sessionId, permissionId: data.permissionId, response }) }); } catch {}
+  }
+  function rejectAllPending() {
+    const rest = permQueue.slice();
+    hidePerm();
+    for (const data of rest) answerPerm(data, "reject");
+  }
+  permCard.querySelectorAll(".pbtn").forEach((b) => {
+    b.onclick = async () => {
+      if (!pendingPermission) return;
+      const data = permQueue.shift();
+      renderPerm();
+      await answerPerm(data, b.dataset.r);
+    };
+  });
+
+  async function ensureSession() {
+    if (sessionId) return sessionId;
+    const r = await api("/api/session", { method: "POST", body: JSON.stringify({ title: "دردشة مداد الرحمن" }) });
+    if (!r.ok) throw new Error("تعذر إنشاء الجلسة: " + (await r.text()));
+    const j = await r.json();
+    sessionId = j.session.id;
+    localStorage.setItem("chat_session", sessionId);
+    return sessionId;
+  }
+
+  function handleComplete(nodes) {
+    const m = nodes.assistant;
+    if (m) renderAssistant(m, false);
+    setBusy(false);
+    scrollDown(true);
+  }
+
+  async function send(text) {
+    if (streaming || !text.trim()) return;
+    if (!TOKEN) { alert("الرابط لا يحتوي على رمز الوصول (t). افتح رابط النفق الكامل الذي يتضمن ?t=..."); return; }
+    welcomeEl.style.display = "none";
+
+    const user = makeMessage("user");
+    user.nodes.bubble.innerHTML = md(text);
+    scrollDown(true);
+
+    inputEl.value = "";
+    autoGrow();
+    setBusy(true);
+    statusEl.textContent = "يفكّر…";
+    dotEl.className = "dot";
+
+    const assistant = makeMessage("assistant");
+    const nodes = { assistant };
+    let finished = false;
+    currentAbort = new AbortController();
+
+    try {
+      const sid = await ensureSession();
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-chat-token": TOKEN },
+        body: JSON.stringify({ sessionId: sid, text }),
+        signal: currentAbort.signal,
+      });
+      if (!res.ok) {
+        const t = await res.text();
+        assistant.nodes.bubble.innerHTML = `<div class="err">خطأ: ${esc(t)}</div>`;
+        handleComplete(nodes);
+        return;
+      }
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf("\n\n")) !== -1) {
+          const block = buf.slice(0, idx);
+          buf = buf.slice(idx + 2);
+          for (const line of block.split("\n")) {
+            if (!line.startsWith("data:")) continue;
+            let evt;
+            try { evt = JSON.parse(line.slice(5).trim()); } catch { continue; }
+            if (evt.kind === "part") {
+              if (evt.part?.type === "text") statusEl.textContent = "يكتب…";
+              applyPart(assistant, evt.part);
+              renderAssistant(assistant, true);
+              scrollDown();
+            } else if (evt.kind === "permission") {
+              showPerm(evt);
+            } else if (evt.kind === "final") {
+              for (const p of evt.parts || []) applyPart(assistant, p);
+              renderAssistant(assistant, false);
+              finished = true;
+            } else if (evt.kind === "error") {
+              const msg = evt.error?.message || evt.error?.data?.message || JSON.stringify(evt.error || {});
+              const div = document.createElement("div");
+              div.className = "err";
+              div.textContent = "تعذّر إكمال الرد: " + msg;
+              assistant.body.appendChild(div);
+              finished = true;
+            } else if (evt.kind === "idle") {
+              finished = true;
+            }
+          }
+        }
+        if (finished) break;
+      }
+    } catch (e) {
+      if (e?.name !== "AbortError") {
+        const div = document.createElement("div");
+        div.className = "err";
+        div.textContent = "انقطع الاتصال: " + (e?.message || e);
+        assistant.body.appendChild(div);
+      }
+    } finally {
+      rejectAllPending();
+      currentAbort = null;
+      handleComplete(nodes);
+    }
+  }
+
+  // Input handling
+  function autoGrow() { inputEl.style.height = "auto"; inputEl.style.height = Math.min(inputEl.scrollHeight, 170) + "px"; }
+  inputEl.addEventListener("input", autoGrow);
+  inputEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(inputEl.value); }
+  });
+  sendBtn.onclick = () => send(inputEl.value);
+  stopBtn.onclick = async () => {
+    try { if (sessionId) await api("/api/abort", { method: "POST", body: JSON.stringify({ sessionId }) }); } catch {}
+    try { currentAbort?.abort(); } catch {}
+  };
+  $("#newChat").onclick = () => {
+    if (streaming) return;
+    sessionId = "";
+    localStorage.removeItem("chat_session");
+    messagesEl.innerHTML = "";
+    welcomeEl.style.display = "";
+    permCard.classList.remove("show");
+    inputEl.focus();
+  };
+
+  // Suggestions
+  const sugs = [
+    ["اشرح لي بنية مشروع مداد الرحمن", "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"],
+    ["ما هي الأدوات المتاحة لديك؟", "M14.7 6.3a4 4 0 0 0-5.4 5.4l-6 6 2 2 6-6a4 4 0 0 0 5.4-5.4l-2.3 2.3-2-2z"],
+    ["اكتب دالة بايثون لفرز قائمة", "M8 6l-5 6 5 6M16 6l5 6-5 6"],
+    ["لخّص محتوى README باختصار", "M4 6h16M4 12h16M4 18h10"],
+  ];
+  const sugsEl = $("#sugs");
+  for (const [label, path] of sugs) {
+    const b = document.createElement("button");
+    b.className = "sug";
+    b.innerHTML = `<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></span><span>${label}</span>`;
+    b.onclick = () => send(label);
+    sugsEl.appendChild(b);
+  }
+
+  // Init
+  async function init() {
+    try {
+      const r = await api("/api/health");
+      const j = await r.json();
+      if (j.upstream?.healthy) { dotEl.className = "dot ok"; statusEl.textContent = "متصل"; }
+      else { dotEl.className = "dot bad"; statusEl.textContent = "المحرّك غير متاح"; }
+    } catch {
+      dotEl.className = "dot bad"; statusEl.textContent = "تعذر الاتصال";
+    }
+    // resume history
+    if (sessionId && TOKEN) {
+      try {
+        const r = await api(`/api/session/${encodeURIComponent(sessionId)}/messages`);
+        if (r.ok) {
+          const j = await r.json();
+          if (j.messages && j.messages.length) {
+            welcomeEl.style.display = "none";
+            for (const msg of j.messages) {
+              const m = makeMessage(msg.role === "user" ? "user" : "assistant");
+              if (m.role === "user") {
+                const t = (msg.parts || []).filter((p) => p.type === "text").map((p) => p.text).join("\n");
+                m.nodes.bubble.innerHTML = md(t);
+              } else {
+                for (const p of msg.parts || []) applyPart(m, p);
+                renderAssistant(m, false);
+              }
+            }
+            scrollDown(true);
+          }
+        }
+      } catch {}
+    }
+    inputEl.focus();
+  }
+  init();
+})();
+</script>
+</body>
+</html>

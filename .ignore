@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+dev-dist/
+coverage/
+.midad-shared/
+bun.lock
+package-lock.json
+*.log
+*.min.js
+*.min.css
+*.map
+favicon.ico
+public/favicon.ico
