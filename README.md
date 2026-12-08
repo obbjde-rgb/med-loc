@@ -41,6 +41,14 @@
 | :---: | :---: | :---: |
 | ![بيئة OpenCode](public/screenshots/opencode-cockpit.png) | ![الهاتف داكن](public/screenshots/mobile-dark.jpg) | ![الهاتف فاتح](public/screenshots/mobile-light.jpg) |
 
+### لقطات حقيقية من التطبيق
+
+| 1 | 2 | 3 | 4 |
+| :---: | :---: | :---: | :---: |
+| ![1](public/screenshots/app-01.jpg) | ![2](public/screenshots/app-02.jpg) | ![3](public/screenshots/app-03.jpg) | ![4](public/screenshots/app-04.jpg) |
+| ![5](public/screenshots/app-05.jpg) | ![6](public/screenshots/app-06.jpg) | ![7](public/screenshots/app-07.jpg) | ![8](public/screenshots/app-08.jpg) |
+| ![9](public/screenshots/app-09.jpg) | ![10](public/screenshots/app-10.jpg) | ![11](public/screenshots/app-11.jpg) | |
+
 ---
 
 ## الأيقونات والملفات المولدة
