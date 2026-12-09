@@ -14,8 +14,8 @@
 
 | البيئة | الرابط | الملاحظة |
 | :--- | :--- | :--- |
-| **بيئة التطوير (Dev)** | https://ais-dev-q4fp6f6qg632wa3t5jtenp-20665452975.europe-west2.run.app | البيئة الحية المباشرة لأحدث التعديلات |
-| **بيئة النشر المشتركة (Pre / Deploy)** | https://ais-pre-q4fp6f6qg632wa3t5jtenp-20665452975.europe-west2.run.app | رابط المشاركة والنشر العام بعد اعتماد Publish / Share في المنصة |
+| **بيئة التطوير (Dev)** | https://ais-dev-tipwapgjvvfu2c55j3crqu-512021432755.europe-west1.run.app | البيئة الحية المباشرة لأحدث التعديلات |
+| **بيئة النشر المشتركة (Pre / Deploy)** | https://ais-pre-tipwapgjvvfu2c55j3crqu-512021432755.europe-west1.run.app | رابط المشاركة والنشر العام بعد اعتماد Publish / Share في المنصة |
 | **الخادم المحلي (Localhost)** | `http://127.0.0.1:3000` | منفذ التطبيق الموحد (Frontend + Express API) |
 | **خادم OpenCode المحلي** | `http://127.0.0.1:4096` | محرك الوكلاء والأدوات المحلية وMCP |
 
