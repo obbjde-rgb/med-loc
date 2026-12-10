@@ -79,3 +79,9 @@ npm run build
 # تشغيل الإنتاج (dist + API) على المنفذ 3000
 npm start
 ```
+
+---
+
+## الرخصة (License)
+
+هذا المشروع مرخّص تحت رخصة **MIT** — راجع ملف [LICENSE](LICENSE) للتفاصيل.
