@@ -3,6 +3,7 @@ import dotenv from 'dotenv';
 import express from 'express';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { Modality, ThinkingLevel, Type, type LiveServerMessage } from '@google/genai';
 import { WebSocketServer, type WebSocket } from 'ws';
@@ -667,6 +668,87 @@ async function bootstrap() {
       res.json({ isDirectory: false, path: rel, content: fs.readFileSync(target, 'utf8').slice(0, 50000) });
     } catch (err) {
       res.status(400).json({ error: err instanceof Error ? err.message : 'تعذر قراءة الملف.' });
+    }
+  });
+
+  // --- Raw local file streaming (for instant inline media preview in the UI) ---
+  const MEDIA_CONTENT_TYPES: Record<string, string> = {
+    '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
+    '.webp': 'image/webp', '.avif': 'image/avif', '.bmp': 'image/bmp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
+    '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.m4a': 'audio/mp4',
+    '.aac': 'audio/aac', '.flac': 'audio/flac', '.opus': 'audio/opus', '.weba': 'audio/webm',
+    '.mp4': 'video/mp4', '.webm': 'video/webm', '.ogv': 'video/ogg', '.mov': 'video/quicktime',
+    '.m4v': 'video/x-m4v', '.mkv': 'video/x-matroska', '.m3u8': 'application/vnd.apple.mpegurl',
+    '.pdf': 'application/pdf',
+  };
+  app.get('/api/media', (req, res) => {
+    try {
+      const rawPath = String(req.query.path || '').trim();
+      if (!rawPath) {
+        res.status(400).json({ error: 'المسار مطلوب.' });
+        return;
+      }
+      const target = path.isAbsolute(rawPath) ? path.resolve(rawPath) : resolveSafeProjectPath(rawPath);
+      const real = fs.realpathSync(target);
+      const allowedRoots = [PROJECT_ROOT, UPLOADS_DIR, os.homedir(), os.tmpdir()].map((root) => {
+        try {
+          return fs.realpathSync(root);
+        } catch {
+          return path.resolve(root);
+        }
+      });
+      const inScope = allowedRoots.some((root) => real === root || real.startsWith(root + path.sep));
+      if (!inScope) {
+        res.status(403).json({ error: 'المسار خارج النطاق المسموح.' });
+        return;
+      }
+      const baseName = path.basename(real).toLowerCase();
+      const lowerReal = real.toLowerCase();
+      const isProtected =
+        baseName.startsWith('.env') ||
+        baseName.includes('secret') ||
+        baseName === 'id_rsa' ||
+        baseName === 'id_ed25519' ||
+        /\.(pem|key)$/.test(baseName) ||
+        lowerReal.includes(`${path.sep}.ssh${path.sep}`) ||
+        lowerReal.includes(`${path.sep}.gnupg${path.sep}`);
+      if (isProtected) {
+        res.status(403).json({ error: 'ملف محمي لا يمكن عرضه.' });
+        return;
+      }
+      const stat = fs.statSync(real);
+      if (!stat.isFile()) {
+        res.status(400).json({ error: 'المسار ليس ملفًا.' });
+        return;
+      }
+      const contentType = MEDIA_CONTENT_TYPES[path.extname(real).toLowerCase()] || 'application/octet-stream';
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Cache-Control', 'private, max-age=86400');
+      const range = req.headers.range;
+      const rangeMatch = range ? /^bytes=(\d*)-(\d*)$/.exec(range) : null;
+      if (rangeMatch) {
+        const total = stat.size;
+        let start = rangeMatch[1] ? Number.parseInt(rangeMatch[1], 10) : 0;
+        let end = rangeMatch[2] ? Number.parseInt(rangeMatch[2], 10) : total - 1;
+        if (Number.isNaN(start)) start = 0;
+        if (Number.isNaN(end)) end = total - 1;
+        if (start > end || start >= total) {
+          res.status(416).setHeader('Content-Range', `bytes */${total}`);
+          res.end();
+          return;
+        }
+        end = Math.min(end, total - 1);
+        res.status(206);
+        res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+        res.setHeader('Content-Length', String(end - start + 1));
+        fs.createReadStream(real, { start, end }).pipe(res);
+        return;
+      }
+      res.setHeader('Content-Length', String(stat.size));
+      fs.createReadStream(real).pipe(res);
+    } catch (err) {
+      res.status(404).json({ error: err instanceof Error ? err.message : 'تعذر فتح الملف.' });
     }
   });
 

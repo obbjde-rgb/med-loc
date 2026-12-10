@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { executeExtendedIslamicTool } from './islamicExtendedTools.ts';
 import { executeQuranSunnahTool } from './quranSunnahTools.ts';
+import { mushafPageImage } from './mushafPages.ts';
 
 const apiCache = new Map<string, { expiresAt: number; data: unknown }>();
 
@@ -300,8 +301,7 @@ export function createIslamicApiRouter(): Router {
       });
 
       const activePage = verses[0]?.pageNumber || pageNum;
-      const paddedPage = String(activePage).padStart(3, '0');
-      const pageImageUrl = `https://cdn.jsdelivr.net/gh/GovarJabbar/Quran-PNG@master/${paddedPage}.png`;
+      const { info: pageImageInfo, imageUrl: pageImageUrl } = mushafPageImage(riwaya, activePage);
 
       res.json({
         ok: true,
@@ -311,6 +311,9 @@ export function createIslamicApiRouter(): Router {
         page: activePage,
         juz: verses[0]?.juzNumber || juzNum,
         pageImageUrl,
+        pageImageRiwaya: pageImageInfo.key,
+        pageImageLabel: pageImageInfo.label,
+        pageImageAvailable: Boolean(pageImageUrl),
         surahInfo,
         versesCount: verses.length,
         verses,

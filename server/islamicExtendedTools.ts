@@ -1,4 +1,5 @@
 import { Type, type FunctionDeclaration } from '@google/genai';
+import { mushafImageRiwayat, mushafPageImage } from './mushafPages.ts';
 
 export type ExtendedIslamicToolKey =
   | 'quranAsbabNuzul'
@@ -33,7 +34,7 @@ export const EXTENDED_ISLAMIC_TOOL_LABELS_AR: Record<string, string> = {
   quran_asbab_nuzul: 'أسباب النزول ومقاصد السور (الواحدي / الدر المنثور / Quran.com)',
   quran_tajweed_rules: 'أحكام التجويد وتفصيل مخارج الآية (AlQuran Tajweed)',
   quran_tadabbur_and_topics: 'التدبر والعمل والتفسير الصوتي (Tadabbur & MP3Quran)',
-  quran_mushaf_page_image: 'صفحات المصحف الشريف المصورة (1–604)',
+  quran_mushaf_page_image: 'صفحات المصحف الشريف المصورة (حفص وورش — 1–604)',
   hadith_sanad_and_takhrij: 'تخريج الحديث والأسانيد ودرجات المحدثين',
   islamic_library_islamhouse: 'المكتبة الإسلامية الشاملة وخطب وفتاوى (IslamHouse API)',
   islamic_sirah_and_history: 'السيرة النبوية والصحابة والتاريخ الإسلامي',
@@ -154,11 +155,16 @@ export function buildExtendedIslamicDeclarations(
     decls.push({
       name: 'quran_mushaf_page_image',
       description:
-        'Fetch high-resolution Mushaf Madinah page image (pages 1-604) along with the Surah/Ayah text on that page, displaying the Mushaf page directly to the user.',
+        'Fetch a high-resolution Mushaf Madinah page image (pages 1-604) for a chosen recitation (riwaya) along with the Surah/Ayah text on that page, and display the page directly to the user. Page images are available for Hafs and Warsh; other riwayat return the page text without an image. Always pass riwaya:"warsh" (ورش عن نافع) when the user asks for Warsh.',
       parameters: {
         type: Type.OBJECT,
         properties: {
           page: { type: Type.INTEGER, description: 'Mushaf page number (1-604).' },
+          riwaya: {
+            type: Type.STRING,
+            description:
+              'Recitation/riwaya: hafs (حفص) or warsh (ورش عن نافع) for images; qaloon, doori, soosi, shouba, bazzi, qumbul, indopak, simple for text-only. Default hafs.',
+          },
         },
         required: ['page'],
       },
@@ -780,33 +786,56 @@ export async function executeExtendedIslamicTool(
 
   if (name === 'quran_mushaf_page_image') {
     const page = Math.max(1, Math.min(604, Math.floor(Number(args.page || 1))));
-    const padded = String(page).padStart(3, '0');
-    const imageUrl = `https://cdn.jsdelivr.net/gh/GovarJabbar/Quran-PNG@master/${padded}.png`;
+    const rawRiwaya =
+      typeof args.riwaya === 'string'
+        ? args.riwaya
+        : typeof args.riwayah === 'string'
+          ? args.riwayah
+          : 'hafs';
+    const { info, imageUrl, mimeType } = mushafPageImage(rawRiwaya, page);
 
     const pageData = await fetchJsonCached<any>(
-      `https://api.alquran.cloud/v1/page/${page}/quran-uthmani`,
+      `https://api.alquran.cloud/v1/page/${page}/${info.textEdition}`,
     ).catch(() => null);
     const ayahs: any[] = pageData?.data?.ayahs || [];
     const surahNames = Array.from(new Set(ayahs.map((a) => a.surah?.name).filter(Boolean)));
+    const availableImages = mushafImageRiwayat().map((r) => r.label).join('، ');
+
+    const responsePayload: Record<string, unknown> = {
+      ok: true,
+      page,
+      riwaya: info.key,
+      riwayaLabel: info.label,
+      reader: info.reader,
+      textEdition: info.textEdition,
+      imageUrl: imageUrl || undefined,
+      imageAvailable: Boolean(imageUrl),
+      availableImageRiwayat: mushafImageRiwayat(),
+      surahsOnPage: surahNames,
+      ayahsCount: ayahs.length,
+      firstAyah: ayahs[0] ? `${ayahs[0].surah?.number}:${ayahs[0].numberInSurah}` : undefined,
+      lastAyah: ayahs.length > 0 ? `${ayahs[ayahs.length - 1].surah?.number}:${ayahs[ayahs.length - 1].numberInSurah}` : undefined,
+    };
+    const pageText = ayahs.map((a) => a.text).filter(Boolean).join(' ');
+    if (pageText) responsePayload.pageText = pageText;
+    if (!imageUrl) {
+      responsePayload.note = `لا تتوفر صورة مصحف مصورة لهذه الرواية حاليًا (الصور المتاحة: ${availableImages}). تم إرجاع نص الصفحة برواية ${info.label}.`;
+    }
 
     return {
-      responsePayload: {
-        ok: true,
-        page,
-        imageUrl,
-        surahsOnPage: surahNames,
-        ayahsCount: ayahs.length,
-        firstAyah: ayahs[0] ? `${ayahs[0].surah?.number}:${ayahs[0].numberInSurah}` : undefined,
-        lastAyah: ayahs.length > 0 ? `${ayahs[ayahs.length - 1].surah?.number}:${ayahs[ayahs.length - 1].numberInSurah}` : undefined,
-      },
-      summary: `صفحة المصحف رقم ${page} (${surahNames.join('، ') || 'القرآن الكريم'})`,
-      artifact: {
-        id: `art-mushaf-${page}-${Date.now()}`,
-        kind: 'image',
-        title: `المصحف الشريف — صفحة ${page} (${surahNames.join(' · ')})`,
-        mimeType: 'image/png',
-        dataUrl: imageUrl,
-      },
+      responsePayload,
+      summary: imageUrl
+        ? `صفحة المصحف رقم ${page} برواية ${info.label} (${surahNames.join('، ') || 'القرآن الكريم'})`
+        : `نص صفحة المصحف رقم ${page} برواية ${info.label} (${surahNames.join('، ') || 'القرآن الكريم'}) — لا تتوفر صورة لهذه الرواية`,
+      artifact: imageUrl
+        ? {
+            id: `art-mushaf-${info.key}-${page}-${Date.now()}`,
+            kind: 'image',
+            title: `المصحف الشريف برواية ${info.label} — صفحة ${page} (${surahNames.join(' · ')})`,
+            mimeType: mimeType || 'image/png',
+            dataUrl: imageUrl,
+          }
+        : undefined,
     };
   }
 

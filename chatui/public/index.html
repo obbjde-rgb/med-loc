@@ -235,6 +235,45 @@
   .bubble pre{margin:0;padding:14px 16px;border-radius:0;background:transparent;border:0;overflow:auto}
   .bubble pre code{background:none;padding:0;color:#d9e6f7;font-size:12.5px;line-height:1.65}
 
+  /* ============ Rich media previews (روابط → صور/صوت/فيديو/PDF) ============ */
+  .media-grid{display:grid;gap:10px;margin:12px 0 2px}
+  .media-card{display:block;border:1px solid var(--line-2);border-radius:12px;overflow:hidden;background:rgba(0,0,0,.3);box-shadow:var(--shadow-sm);text-decoration:none}
+  .media-img-link{display:inline-block;max-width:100%;margin:10px 0 4px}
+  .media-img{display:block;max-width:100%;max-height:460px;width:auto;border-radius:12px;border:1px solid var(--line-2);background:#000}
+  .media-inline{display:inline-block;max-width:100%;vertical-align:top}
+  .media-inline .media-img-link{display:block;margin:0}
+  .media-inline .media-img{border-radius:12px 12px 0 0;border-bottom:0}
+  .media-card.media-image{background:rgba(0,0,0,.14)}
+  .media-card.media-image .media-img-link{display:block;margin:0}
+  .media-card.media-image .media-img{border:0;border-radius:0}
+  .media-card .mlabel{display:block;padding:7px 11px;font-family:var(--mono);font-size:10px;line-height:1.5;color:var(--muted);direction:ltr;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}
+  .media-card .mlabel:hover{color:var(--emerald-3)}
+  .media-audio{padding:10px 12px}
+  .media-audio .mlabel{padding:0 0 8px}
+  .media-audio audio{display:block;width:100%;height:38px}
+  .media-video video{display:block;width:100%;max-height:460px;background:#000}
+  .media-pdf iframe{display:block;width:100%;height:min(480px,65vh);border:0;background:#fff}
+  .mactions{display:flex;flex-wrap:wrap;gap:6px;padding:7px 11px;border-top:1px solid var(--line);background:rgba(0,0,0,.16)}
+  .mactions a{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border:1px solid var(--line-2);border-radius:999px;font-size:11px;color:var(--txt-2);text-decoration:none;background:rgba(255,255,255,.03)}
+  .mactions a:hover{color:var(--emerald-3);border-color:var(--emerald-2);background:rgba(16,185,129,.08)}
+  .media-inline .mactions{border:1px solid var(--line-2);border-top:0;border-radius:0 0 12px 12px;padding:5px 8px}
+  .media-inline .mactions a{font-size:10px;padding:2px 8px}
+  .media-file{background:rgba(0,0,0,.2)}
+  .media-file .mfile-head{display:flex;align-items:center;gap:9px;padding:13px}
+  .media-file .mfile-ico{flex:0 0 auto;display:grid;place-items:center;min-width:34px;height:26px;padding:0 5px;border-radius:7px;background:rgba(16,185,129,.14);color:var(--emerald-3);font-size:9px;font-weight:700;font-family:var(--mono)}
+  .media-file .mfile-name{flex:1;min-width:0;font-family:var(--mono);font-size:11px;color:var(--txt-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+  .yt-card iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000}
+  .yt-play{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;background:transparent;border:0;color:var(--txt-2);cursor:pointer;font-size:12px;text-align:start;font-family:inherit}
+  .yt-play:hover{background:rgba(255,255,255,.055)}
+  .yt-play .yt-ico{display:grid;place-items:center;width:26px;height:26px;flex:0 0 auto;border-radius:50%;background:linear-gradient(145deg,var(--emerald-2),#0a8f66);color:#04120c;font-size:11px}
+  .yt-play .yt-url{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);font-size:10.5px;color:var(--muted);text-align:left}
+  .yt-play .yt-go{flex:0 0 auto;color:var(--emerald-3);font-size:11px}
+  html[data-theme="light"] .media-card{background:rgba(15,23,42,.045)}
+  html[data-theme="light"] .media-file{background:rgba(15,23,42,.06)}
+  html[data-theme="light"] .mactions{background:rgba(15,23,42,.035)}
+  html[data-theme="light"] .mactions a{background:rgba(15,23,42,.03)}
+  html[data-theme="light"] .yt-play:hover{background:rgba(15,23,42,.05)}
+
   .code{margin:12px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#050a12;box-shadow:var(--shadow-sm)}
   .code-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;
     background:rgba(255,255,255,.035);border-bottom:1px solid var(--line);font-family:var(--mono);font-size:10.5px;color:var(--muted)}
@@ -337,21 +376,58 @@
   .titem{display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:7px;background:rgba(255,255,255,.028);border:1px solid rgba(255,255,255,.045);white-space:nowrap}
   .titem .dot{width:7px;height:7px}
 
-  .composer{display:flex;align-items:flex-end;gap:10px;padding:10px 10px 10px 16px;border-radius:17px;
+  .composer{display:flex;align-items:flex-end;gap:8px;padding:8px 10px 8px 12px;border-radius:17px;
     background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.032));
     border:1px solid var(--line-2);box-shadow:0 22px 50px -30px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.05);
     transition:border-color .18s,box-shadow .18s}
   .composer:focus-within{border-color:rgba(52,211,153,.5);box-shadow:0 0 0 3px rgba(16,185,129,.09),0 22px 50px -30px rgba(0,0,0,.95)}
+  .composer.drag{border-color:rgba(52,211,153,.8);box-shadow:0 0 0 3px rgba(16,185,129,.16)}
+  .composer-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
   .composer textarea{flex:1;min-width:0;background:none;border:0;outline:0;resize:none;color:var(--txt);
     font-size:14px;line-height:1.6;min-height:24px;max-height:168px;padding:6px 2px}
   .composer textarea::placeholder{color:#7388a3}
-  .composer-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+  .composer-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto;padding-bottom:1px}
   .cbtn{width:40px;height:40px;border-radius:11px;border:0;cursor:pointer;display:grid;place-items:center;flex:0 0 auto;transition:.18s;
     background:linear-gradient(145deg,var(--emerald-2),#0a8f66);color:#04120c;box-shadow:0 10px 24px -10px rgba(16,185,129,.85)}
   .cbtn:hover{transform:translateY(-1px);filter:brightness(1.06)}
   .cbtn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
   .cbtn svg{width:18px;height:18px}
   .cbtn.stop{background:linear-gradient(145deg,#f0616d,#c83945);color:#fff;box-shadow:0 10px 24px -10px rgba(240,97,109,.7)}
+  .cbtn.ghost{background:var(--surface);border:1px solid var(--line);color:var(--txt-2);box-shadow:none}
+  .cbtn.ghost:hover{background:var(--surface-2);border-color:var(--line-2);color:var(--txt);filter:none}
+  .cbtn.ghost.recording{background:linear-gradient(145deg,#f0616d,#c83945);border-color:rgba(240,97,109,.6);color:#fff;animation:micPulse 1.5s ease-in-out infinite}
+  .cbtn.ghost.recording svg{animation:micBob .9s ease-in-out infinite}
+  .cbtn.unsupported{opacity:.45}
+  @keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(240,97,109,.4)}50%{box-shadow:0 0 0 7px rgba(240,97,109,0)}}
+  @keyframes micBob{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+
+  .attach-strip{display:flex;flex-wrap:wrap;gap:6px;max-height:118px;overflow-y:auto;scrollbar-width:thin}
+  .attach-strip:empty{display:none}
+  .attach-chip{display:flex;align-items:center;gap:7px;min-width:0;max-width:270px;padding:5px 7px;border-radius:9px;
+    background:rgba(0,0,0,.26);border:1px solid var(--line);font-size:11px;color:var(--txt-2)}
+  .attach-chip .a-ic{width:17px;height:17px;flex:0 0 auto;display:grid;place-items:center;color:var(--emerald-3)}
+  .attach-chip .a-ic svg{width:15px;height:15px}
+  .attach-chip .a-col{flex:1;min-width:0}
+  .attach-chip .a-name{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:left;
+    font-family:var(--mono);font-size:10.5px;color:var(--txt-2)}
+  .attach-chip .a-meta{display:flex;align-items:center;gap:5px;font-size:9.5px;color:var(--muted-2);margin-top:1px}
+  .attach-chip .a-bar{height:3px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:3px}
+  .attach-chip .a-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--emerald-2),var(--gold));transition:width .18s}
+  .attach-chip.error{border-color:rgba(240,97,109,.5)}
+  .attach-chip.error .a-meta{color:var(--danger-2)}
+  .attach-chip .a-x{flex:0 0 auto;width:20px;height:20px;border:0;border-radius:6px;background:transparent;color:var(--muted-2);
+    cursor:pointer;display:grid;place-items:center;padding:0}
+  .attach-chip .a-x:hover{background:var(--surface-2);color:var(--txt)}
+  .attach-chip .a-x svg{width:11px;height:11px}
+  .attach-chip.ready .a-ic{color:var(--emerald-2)}
+
+  .sent-files{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 8px}
+  .sent-files .sf{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:3px 8px;border-radius:7px;
+    background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.16);font-size:10px;color:#eafff6}
+  .sent-files .sf svg{width:12px;height:12px;flex:0 0 auto;opacity:.8}
+  .sent-files .sf b{font-family:var(--mono);font-weight:400;font-size:9.5px;direction:ltr;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
+  .sent-files .sf span{font-size:9px;opacity:.72;flex:0 0 auto}
+
   .hint{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:6px;padding:0 4px;color:#61738c;font-size:10px}
   .hint b{color:var(--muted);font-weight:600}
 
@@ -465,6 +541,9 @@
     #streamState,#sessIdPill{display:none}
     .composer{padding:8px 8px 8px 12px;border-radius:15px}
     .cbtn{width:38px;height:38px}
+    .composer-actions{gap:5px}
+    .attach-chip{max-width:100%}
+    .sent-files .sf b{max-width:130px}
     .hint{display:none}
     .scroll-bottom{bottom:154px}
     #perm,#qbox{padding:0 10px;max-height:38vh}
@@ -650,6 +729,11 @@
   html[data-theme="light"] .composer-dock{background:linear-gradient(180deg,transparent,rgba(247,250,247,.9) 32%,rgba(247,250,247,.98))}
   html[data-theme="light"] .composer{background:linear-gradient(180deg,rgba(15,23,42,.03),rgba(15,23,42,.012));box-shadow:0 18px 44px -30px rgba(15,23,42,.35),inset 0 1px 0 rgba(255,255,255,.6)}
   html[data-theme="light"] .composer:focus-within{box-shadow:0 0 0 3px rgba(16,185,129,.10),0 18px 44px -30px rgba(15,23,42,.35)}
+  html[data-theme="light"] .cbtn.ghost{background:rgba(15,23,42,.05);border-color:var(--line-2);color:var(--txt-2)}
+  html[data-theme="light"] .cbtn.ghost:hover{background:rgba(15,23,42,.09)}
+  html[data-theme="light"] .attach-chip{background:rgba(15,23,42,.05)}
+  html[data-theme="light"] .attach-chip .a-bar{background:rgba(15,23,42,.12)}
+  html[data-theme="light"] .sent-files .sf{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.32)}
   html[data-theme="light"] .chip-select{background:rgba(15,23,42,.05)}
   html[data-theme="light"] .bubble{background:linear-gradient(180deg,rgba(15,23,42,.035),rgba(15,23,42,.012))}
   html[data-theme="light"] .msg.user .bubble{background:linear-gradient(145deg,var(--user-1),var(--user-2));color:#f2fffb}
@@ -806,7 +890,7 @@
           </div>
           <div class="meta-strip">
             <span class="titem"><span id="runDot" class="dot"></span><span id="runState">جاهز</span></span>
-            <span class="titem" id="toolCount">أدوات: 0</span>
+            <span class="titem" id="toolCount" style="display:none">أدوات: 0</span>
             <span class="titem" id="streamState">SSE: متصل</span>
             <span class="titem" id="todoPill" style="display:none"></span>
             <span class="titem" id="diffPill" style="display:none"></span>
@@ -814,15 +898,21 @@
           </div>
         </div>
         <div class="composer">
-          <textarea id="input" rows="1" placeholder="اكتب رسالتك…  (Enter للإرسال، Shift+Enter لسطر جديد)"></textarea>
+          <div class="composer-main">
+            <div class="attach-strip" id="attachStrip" aria-live="polite"></div>
+            <textarea id="input" rows="1" placeholder="اكتب رسالتك… أو أرفق ملفًا / تحدّث بالمايك (Enter للإرسال)"></textarea>
+          </div>
           <div class="composer-actions">
+            <button class="cbtn ghost" id="attachBtn" type="button" title="إرفاق ملفات — أي نوع أو حجم" aria-label="إرفاق ملفات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05 12.25 20.24a5.5 5.5 0 0 1-7.78-7.78l8.49-8.49a3.67 3.67 0 0 1 5.19 5.19l-8.49 8.49a1.83 1.83 0 0 1-2.6-2.6l7.78-7.78"/></svg></button>
+            <input type="file" id="fileInput" multiple hidden />
+            <button class="cbtn ghost" id="micBtn" type="button" title="الكتابة بالمايك" aria-label="الكتابة بالمايك" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/><path d="M8 22h8"/></svg></button>
             <button class="cbtn" id="send" title="إرسال" aria-label="إرسال"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>
             <button class="cbtn stop" id="stop" title="إيقاف" aria-label="إيقاف" style="display:none"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
           </div>
         </div>
         <div class="hint">
           <span id="hintLeft">متصل بـ OpenCode على 127.0.0.1:4096</span>
-          <span id="hintRight">/ للأوامر · Enter للإرسال · Shift+Enter لسطر جديد</span>
+          <span id="hintRight">Enter للإرسال · Shift+Enter لسطر جديد · المايك للكتابة الصوتية</span>
         </div>
       </div>
     </footer>
@@ -923,6 +1013,10 @@
   const runDot = $("#runDot");
   const runState = $("#runState");
   const toolCountEl = $("#toolCount");
+  const attachBtn = $("#attachBtn");
+  const fileInput = $("#fileInput");
+  const attachStrip = $("#attachStrip");
+  const micBtn = $("#micBtn");
   const streamStateEl = $("#streamState");
   const sessIdPill = $("#sessIdPill");
   const focusBtn = $("#focusBtn");
@@ -1022,13 +1116,386 @@
     const p = Date.parse(v);
     return Number.isFinite(p) ? p : 0;
   }
+
+  /* ---------------- Attachments (any file type / any size) ---------------- */
+  const attachments = [];
+  let uploadChain = Promise.resolve();
+  const DIRECT_IMAGE_MAX = 8 * 1024 * 1024;
+  const DIRECT_IMAGE_TOTAL_MAX = 20 * 1024 * 1024;
+
+  function fmtBytes(n) {
+    const v = Number(n) || 0;
+    if (v < 1024) return v + " B";
+    const units = ["KB", "MB", "GB", "TB"];
+    let x = v / 1024, i = 0;
+    while (x >= 1024 && i < units.length - 1) { x /= 1024; i++; }
+    return (x >= 10 ? Math.round(x) : x.toFixed(1)) + " " + units[i];
+  }
+  function fileIconSvg() {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>';
+  }
+  function renderAttachments() {
+    if (!attachStrip) return;
+    attachStrip.innerHTML = attachments.map((a) => {
+      const pct = a.status === "ready" ? 100 : Math.max(0, Math.min(100, a.progress || 0));
+      const state = a.status === "error" ? ("فشل الرفع — " + (a.error || "")) : a.status === "uploading" ? ("جارٍ الرفع… " + pct + "%") : fmtBytes(a.size);
+      return `<div class="attach-chip ${a.status}" data-id="${esc(a.id)}" title="${esc(a.name)}">
+        <span class="a-ic">${fileIconSvg()}</span>
+        <span class="a-col">
+          <span class="a-name">${esc(a.name)}</span>
+          <span class="a-meta">${esc(state)}</span>
+          ${a.status === "uploading" ? `<span class="a-bar"><i style="width:${pct}%"></i></span>` : ""}
+        </span>
+        <button type="button" class="a-x" title="إزالة" aria-label="إزالة الملف">${svg.x}</button>
+      </div>`;
+    }).join("");
+  }
+  function uploadAttachment(att) {
+    return new Promise((resolve) => {
+      const xhr = new XMLHttpRequest();
+      att.xhr = xhr;
+      xhr.open("POST", "/api/upload?filename=" + encodeURIComponent(att.name) + "&mime=" + encodeURIComponent(att.mime));
+      xhr.setRequestHeader("x-chat-token", TOKEN);
+      xhr.setRequestHeader("content-type", "application/octet-stream");
+      xhr.upload.onprogress = (e) => {
+        if (!e.lengthComputable) return;
+        att.progress = Math.round((e.loaded / e.total) * 100);
+        renderAttachments();
+      };
+      xhr.onload = () => {
+        att.xhr = null;
+        let data = null;
+        try { data = JSON.parse(xhr.responseText || "{}"); } catch {}
+        if (xhr.status >= 200 && xhr.status < 300 && data && data.path) {
+          att.status = "ready";
+          att.progress = 100;
+          att.path = data.path;
+          att.absolutePath = data.absolutePath || data.path;
+          att.storedName = data.name || att.name;
+          if (typeof data.size === "number") att.size = data.size;
+        } else {
+          att.status = "error";
+          att.error = (data && data.error) || ("HTTP " + xhr.status);
+        }
+        renderAttachments();
+        resolve(att);
+      };
+      xhr.onerror = () => { att.xhr = null; att.status = "error"; att.error = "تعذر الاتصال بالخادم"; renderAttachments(); resolve(att); };
+      xhr.onabort = () => { att.xhr = null; resolve(att); };
+      xhr.send(att.file);
+    });
+  }
+  function addFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    for (const file of files) {
+      const att = {
+        id: "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        file,
+        name: file.name || ("file_" + Date.now()),
+        mime: file.type || "application/octet-stream",
+        size: file.size || 0,
+        status: "uploading",
+        progress: 0,
+        path: "",
+        absolutePath: "",
+        error: "",
+        xhr: null,
+        promise: null,
+      };
+      attachments.push(att);
+      att.promise = uploadChain.then(() => uploadAttachment(att));
+      uploadChain = att.promise.catch(() => {});
+    }
+    renderAttachments();
+    inputEl.focus();
+  }
+  function removeAttachment(id) {
+    const i = attachments.findIndex((a) => a.id === id);
+    if (i < 0) return;
+    try { attachments[i].xhr?.abort(); } catch {}
+    attachments.splice(i, 1);
+    renderAttachments();
+  }
+  function clearAttachments() { for (const a of attachments) { try { a.xhr?.abort(); } catch {} } attachments.length = 0; renderAttachments(); }
+  function attachmentsNote(list) {
+    if (!list.length) return "";
+    const lines = ["", "[ملفات مرفقة من المستخدم — محفوظة على الخادم:"];
+    for (const a of list) lines.push(`- ${a.absolutePath || a.path} (${a.mime}، ${fmtBytes(a.size)})`);
+    lines.push("اقرأ هذه الملفات من المسارات أعلاه وحلّلها حسب طلب المستخدم، ولو كانت كبيرة اقرأ الجزء المطلوب فقط.]");
+    return lines.join("\n");
+  }
+  function fileToDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ""));
+      fr.onerror = () => reject(fr.error);
+      fr.readAsDataURL(file);
+    });
+  }
+  async function directImageParts(list) {
+    const out = [];
+    let total = 0;
+    for (const a of list) {
+      if (!a.file || !/^image\//.test(a.mime) || a.size > DIRECT_IMAGE_MAX) continue;
+      if (total + a.size > DIRECT_IMAGE_TOTAL_MAX) continue;
+      try {
+        const url = await fileToDataUrl(a.file);
+        if (url.startsWith("data:")) { out.push({ type: "file", mime: a.mime, filename: a.name, url }); total += a.size; }
+      } catch {}
+    }
+    return out;
+  }
+
+  function renderMicUi(on) {
+    if (!micBtn) return;
+    micBtn.classList.toggle("recording", !!on);
+    micBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    micBtn.title = on ? "إيقاف الإدخال الصوتي" : "الكتابة بالمايك";
+  }
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let micRec = null, micActive = false, micBase = "", micFinal = "", micInterim = "";
+  function stopMic() {
+    micActive = false;
+    const rec = micRec;
+    micRec = null;
+    try { rec?.stop(); } catch {}
+    renderMicUi(false);
+  }
+  function startMic() {
+    if (!SpeechRec) { alert("الإدخال الصوتي غير مدعوم في هذا المتصفح. جرّب Chrome أو Edge."); return; }
+    micActive = true;
+    micBase = inputEl.value;
+    if (micBase && !/\s$/.test(micBase)) micBase += " ";
+    micFinal = ""; micInterim = "";
+    const rec = new SpeechRec();
+    rec.lang = (navigator.language && /^ar/i.test(navigator.language)) ? navigator.language : "ar-SA";
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    rec.onresult = (e) => {
+      if (!micActive) return;
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        const txt = (r[0] && r[0].transcript) || "";
+        if (r.isFinal) micFinal += txt.trim() + " ";
+        else interim += txt;
+      }
+      micInterim = interim;
+      inputEl.value = micBase + micFinal + micInterim;
+      autoGrow();
+    };
+    rec.onerror = (e) => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        alert("لم يُسمح باستخدام المايك. اسمح بالوصول من إعدادات المتصفح.");
+        stopMic();
+      } else if (e.error === "audio-capture") {
+        alert("لم يُعثر على مايك متصل.");
+        stopMic();
+      } else if (e.error === "network") {
+        stopMic();
+      }
+    };
+    rec.onend = () => {
+      if (!micActive) return;
+      try { rec.start(); } catch { stopMic(); }
+    };
+    try { rec.start(); } catch { micActive = false; renderMicUi(false); return; }
+    micRec = rec;
+    renderMicUi(true);
+  }
+
+  function initComposerActions() {
+    if (attachBtn && fileInput) {
+      attachBtn.onclick = () => fileInput.click();
+      fileInput.onchange = () => { addFiles(fileInput.files); fileInput.value = ""; };
+    }
+    if (attachStrip) {
+      attachStrip.addEventListener("click", (e) => {
+        const btn = e.target.closest(".a-x");
+        if (!btn) return;
+        const chip = btn.closest(".attach-chip");
+        if (chip) removeAttachment(chip.dataset.id);
+      });
+    }
+    if (micBtn) {
+      if (!SpeechRec) {
+        micBtn.classList.add("unsupported");
+        micBtn.title = "الإدخال الصوتي غير مدعوم في هذا المتصفح";
+      } else {
+        micBtn.onclick = () => { if (micActive) stopMic(); else startMic(); };
+      }
+    }
+    const composerEl = document.querySelector(".composer");
+    if (composerEl) {
+      ["dragenter", "dragover"].forEach((ev) => composerEl.addEventListener(ev, (e) => { e.preventDefault(); composerEl.classList.add("drag"); }));
+      composerEl.addEventListener("dragleave", (e) => { if (composerEl.contains(e.relatedTarget)) return; composerEl.classList.remove("drag"); });
+      composerEl.addEventListener("drop", (e) => {
+        e.preventDefault();
+        composerEl.classList.remove("drag");
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+      });
+    }
+    if (inputEl) {
+      inputEl.addEventListener("paste", (e) => {
+        const dt = e.clipboardData;
+        let files = Array.from((dt && dt.files) || []);
+        if (!files.length && dt && dt.items) {
+          files = Array.from(dt.items).filter((it) => it.kind === "file").map((it) => it.getAsFile()).filter(Boolean);
+        }
+        if (files.length) { e.preventDefault(); addFiles(files); }
+      });
+    }
+  }
+
+  const MEDIA_EXT_KIND = {
+    png:"image",jpg:"image",jpeg:"image",gif:"image",webp:"image",bmp:"image",avif:"image",svg:"image",ico:"image",apng:"image",jfif:"image",
+    heic:"file",heif:"file",tif:"file",tiff:"file",
+    mp3:"audio",wav:"audio",ogg:"audio",oga:"audio",m4a:"audio",aac:"audio",flac:"audio",opus:"audio",weba:"audio",amr:"audio",aiff:"audio",aif:"audio",
+    wma:"file",mid:"file",midi:"file",
+    mp4:"video",webm:"video",ogv:"video",mov:"video",m4v:"video",mkv:"video",m3u8:"video",ts:"video",mts:"video",m2ts:"video","3gp":"video",
+    mpg:"file",mpeg:"file",avi:"file",wmv:"file",flv:"file",
+    pdf:"pdf",
+  };
+  const LOCAL_MEDIA_ROOT = /^\/(?:root|home|tmp|var|mnt|media|Users|app|workspace|content|data|opt|srv|etc)\//;
+  function unescAttr(v){ return String(v ?? "").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'"); }
+  function stripTailUrl(raw){ return String(raw ?? "").trim().replace(/[)\]}>.,;!؟?]+$/,""); }
+  function mediaKindOf(raw){
+    const clean = String(raw || "").split("#")[0].split("?")[0].toLowerCase();
+    const m = clean.match(/\.([a-z0-9]+)$/);
+    return m ? (MEDIA_EXT_KIND[m[1]] || null) : null;
+  }
+  function isLocalMediaRef(raw){ return raw.startsWith("file://") || /^[A-Za-z]:[\\/]/.test(raw) || LOCAL_MEDIA_ROOT.test(raw); }
+  function localPathOf(raw){
+    let p = raw.startsWith("file://") ? raw.slice(7) : raw;
+    const cut = p.search(/[?#]/);
+    if (cut >= 0) p = p.slice(0, cut);
+    try { p = decodeURIComponent(p); } catch {}
+    return p;
+  }
+  function mediaEndpoint(p){
+    return `/api/media?path=${encodeURIComponent(p)}${TOKEN ? `&t=${encodeURIComponent(TOKEN)}` : ""}`;
+  }
+  function mediaSrc(raw){
+    const u = stripTailUrl(raw);
+    if (!u) return null;
+    if (u.startsWith("data:")) return u;
+    if (/^https?:\/\//i.test(u)) return u;
+    if (u.startsWith("//")) return "https:" + u;
+    if (isLocalMediaRef(u)) return mediaEndpoint(localPathOf(u));
+    if (/^(?:public\/|\.\/|\.midad-shared\/)/.test(u)) return mediaEndpoint(u);
+    if (u.startsWith("/")) return u;
+    return null;
+  }
+  function linkHref(raw){
+    const u = stripTailUrl(raw);
+    if (!u) return null;
+    if (/^https?:\/\//i.test(u) || /^mailto:/i.test(u)) return u;
+    if (isLocalMediaRef(u) || /^(?:public\/|\.\/|\.midad-shared\/)/.test(u)) return mediaSrc(u);
+    if (u.startsWith("//")) return "https:" + u;
+    if (u.startsWith("/")) return u;
+    return null;
+  }
+  function extractInlineMedia(text){
+    const scan = String(text || "").replace(/```[\s\S]*?```/g, " ");
+    const markdownImages = new Set();
+    for (const m of scan.matchAll(/!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) markdownImages.add(stripTailUrl(m[1]));
+    const candidates = new Set();
+    for (const m of scan.matchAll(/!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) candidates.add(m[1]);
+    for (const m of scan.matchAll(/(?:https?:\/\/|file:\/\/|\/\/|[A-Za-z]:[\\/]|\/|public\/|\.midad-shared\/|\.\/)[^\s<>"'`)\]}]+/g)) candidates.add(m[0]);
+    const out = [], seen = new Set();
+    for (const rawCandidate of candidates) {
+      const raw = stripTailUrl(rawCandidate);
+      if (markdownImages.has(raw)) continue;
+      const kind = mediaKindOf(raw);
+      if (!kind) continue;
+      const src = mediaSrc(raw);
+      if (!src || seen.has(src)) continue;
+      seen.add(src);
+      out.push({ kind, src, label: raw });
+    }
+    return out;
+  }
+  function extractYouTubeIds(text){
+    const ids = [], seen = new Set();
+    const scan = String(text || "");
+    const patterns = [
+      /https?:\/\/(?:www\.|m\.)?youtube\.com\/watch\?[^\s<>"']*?\bv=([A-Za-z0-9_-]{6,})/gi,
+      /https?:\/\/(?:www\.)?youtu\.be\/([A-Za-z0-9_-]{6,})/gi,
+      /https?:\/\/(?:www\.)?youtube\.com\/shorts\/([A-Za-z0-9_-]{6,})/gi,
+    ];
+    for (const re of patterns) {
+      for (const m of scan.matchAll(re)) {
+        if (!seen.has(m[1])) { seen.add(m[1]); ids.push(m[1]); }
+      }
+    }
+    return ids;
+  }
+  function baseNameOf(raw){
+    const s = String(raw || "").split(/[?#]/)[0].replace(/[\\/]+$/, "");
+    const i = Math.max(s.lastIndexOf("/"), s.lastIndexOf("\\"));
+    return s.slice(i + 1) || s;
+  }
+  function mediaActionsHtml(src, downloadName){
+    const dl = downloadName ? ` download="${esc(downloadName)}"` : "";
+    return `<span class="mactions"><a href="${src}" target="_blank" rel="noopener" dir="ltr">فتح</a><a href="${src}"${dl} dir="ltr">تحميل</a></span>`;
+  }
+  function mediaCardHtml(media){
+    const src = esc(media.src);
+    const label = esc(media.label);
+    const dlName = baseNameOf(media.label) || "file";
+    if (media.kind === "image") {
+      return `<div class="media-card media-image"><a class="media-img-link" href="${src}" target="_blank" rel="noopener"><img class="media-img" src="${src}" alt="${label}" loading="lazy"></a>${mediaActionsHtml(src, dlName)}</div>`;
+    }
+    if (media.kind === "audio") {
+      return `<div class="media-card media-audio"><a class="mlabel" href="${src}" target="_blank" rel="noopener" dir="ltr">${label}</a><audio controls preload="metadata" src="${src}"></audio>${mediaActionsHtml(src, dlName)}</div>`;
+    }
+    if (media.kind === "video") {
+      return `<div class="media-card media-video"><video controls preload="metadata" src="${src}"></video>${mediaActionsHtml(src, dlName)}</div>`;
+    }
+    if (media.kind === "file") {
+      return `<div class="media-card media-file"><div class="mfile-head"><span class="mfile-ico">ملف</span><span class="mfile-name" dir="ltr">${label}</span></div>${mediaActionsHtml(src, dlName)}</div>`;
+    }
+    return `<div class="media-card media-pdf"><iframe src="${src}" title="${label}" loading="lazy"></iframe>${mediaActionsHtml(src, dlName)}</div>`;
+  }
+  function mediaCardsHtml(text){
+    const media = extractInlineMedia(text);
+    const ytIds = extractYouTubeIds(text);
+    if (!media.length && !ytIds.length) return "";
+    let html = "";
+    if (media.length) html += `<div class="media-grid">${media.map(mediaCardHtml).join("")}</div>`;
+    if (ytIds.length) html += `<div class="media-grid">${ytIds.map((id) => `<div class="media-card yt-card" data-yt="${esc(id)}"><button type="button" class="yt-play"><span class="yt-ico">▶</span><span class="yt-url" dir="ltr">youtube.com/watch?v=${esc(id)}</span><span class="yt-go">تشغيل المعاينة</span></button></div>`).join("")}</div>`;
+    return html;
+  }
   function inlineMd(s) {
-    s = esc(s);
-    s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
-    s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-    s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
-    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-    return s;
+    const stash = [];
+    const keep = (html) => { stash.push(html); return `\u0000${stash.length - 1}\u0000`; };
+    let out = String(s ?? "");
+    out = out.replace(/`([^`]+)`/g, (_, code) => keep(`<code>${esc(code)}</code>`));
+    out = out.replace(/!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+"([^"]*)")?\s*\)/g, (m, alt, raw) => {
+      const src = mediaKindOf(stripTailUrl(raw)) === "image" ? mediaSrc(raw) : null;
+      if (!src) return keep(esc(m));
+      return keep(`<span class="media-inline"><a class="media-img-link" href="${esc(src)}" target="_blank" rel="noopener"><img class="media-img" src="${esc(src)}" alt="${esc(alt || raw)}" loading="lazy"></a>${mediaActionsHtml(esc(src), baseNameOf(raw) || "file")}</span>`);
+    });
+    out = out.replace(/\[([^\]]+)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g, (m, label, raw) => {
+      const href = linkHref(raw);
+      if (!href) return keep(esc(m));
+      return keep(`<a href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`);
+    });
+    out = esc(out);
+    out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    out = out.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+    out = out.replace(/(^|[\s(])((?:https?:\/\/|file:\/\/|www\.)[^\s<>\u0000]+)/g, (match, pre, urlRaw) => {
+      const trimmed = urlRaw.replace(/[)\]}>.,;!؟?]+$/g, "");
+      const tail = urlRaw.slice(trimmed.length);
+      if (!trimmed) return match;
+      let href = unescAttr(trimmed);
+      if (/^www\./i.test(href)) href = "https://" + href;
+      return `${pre}<a href="${esc(href)}" target="_blank" rel="noopener" dir="ltr">${trimmed}</a>${tail}`;
+    });
+    out = out.replace(/\u0000(\d+)\u0000/g, (_, i) => stash[Number(i)] ?? "");
+    return out;
   }
   function renderText(text) {
     const lines = String(text||"").split("\n");
@@ -1047,7 +1514,8 @@
     return out;
   }
   function md(src) {
-    const parts = String(src||"").split("```");
+    const text = String(src || "");
+    const parts = text.split("```");
     let html = "";
     parts.forEach((part, i) => {
       if (i % 2 === 1) {
@@ -1058,8 +1526,17 @@
         html += `<div class="code"><div class="code-head"><span>${esc(lang)}</span><button class="code-copy" type="button" title="نسخ الكود">${svg.copy}<span>نسخ</span></button></div><pre><code>${esc(code.replace(/\n$/, ""))}</code></pre></div>`;
       } else html += renderText(part);
     });
-    return html;
+    return html + mediaCardsHtml(text);
   }
+
+  messagesEl.addEventListener("click", (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest(".yt-play") : null;
+    if (!btn) return;
+    const card = btn.closest(".yt-card");
+    const id = card && card.dataset ? card.dataset.yt : "";
+    if (!id || !/^[A-Za-z0-9_-]{6,}$/.test(id)) return;
+    card.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1" title="YouTube ${esc(id)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
+  });
 
   const svg = {
     user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
@@ -1124,7 +1601,7 @@
   function setStatus(text, cls) { const c = "dot " + (cls||""); if (statusEl.textContent !== text) statusEl.textContent = text; if (dotEl.className !== c) dotEl.className = c; }
   let activeToolCount = 0;
   function setRunState(text, cls) { const c = "dot " + (cls||""); if (runState && runState.textContent !== text) runState.textContent = text; if (runDot && runDot.className !== c) runDot.className = c; }
-  function setToolCount(n) { if (n === activeToolCount) return; activeToolCount = n; if (toolCountEl) toolCountEl.textContent = "أدوات: " + n; }
+  function setToolCount(n) { if (n === activeToolCount) return; activeToolCount = n; if (toolCountEl) { toolCountEl.textContent = "أدوات: " + n; toolCountEl.style.display = n ? "" : "none"; } }
   function setBusy(on) {
     streaming = on;
     sendBtn.style.display = on ? "none" : "grid";
@@ -2357,6 +2834,7 @@
     if (streaming) { try { currentAbort?.abort(); } catch {} currentAbort = null; }
     setBusy(false);
     stopAttach();
+    stopMic();
     sessionId = id;
     currentParentID = "";
     localStorage.setItem(LS_SESSION, sessionId);
@@ -2451,15 +2929,36 @@
   }
 
   let lastUserText = "";
+  let sendingLock = false;
   async function send(text, opts = {}) {
+    if (sendingLock) return;
     const stRaw = opts && opts.subtask;
     const subtask = stRaw && String(stRaw.agent || "").trim() && String(stRaw.prompt || "").trim() ? {
       agent: String(stRaw.agent).trim(),
       description: String(stRaw.description || "").trim() || "مهمة فرعية",
       prompt: String(stRaw.prompt).trim(),
     } : null;
-    if (streaming || (!subtask && !String(text || "").trim())) return;
+    if (streaming || (!subtask && !String(text || "").trim() && !attachments.some((a) => a.status === "ready" || a.status === "uploading"))) return;
     if (!TOKEN) { alert("افتح الرابط الذي يتضمن ?t=..."); return; }
+    sendingLock = true;
+    const sendView = viewSeq;
+
+    stopMic();
+    const usableAttachments = subtask ? [] : attachments;
+    if (usableAttachments.some((a) => a.status === "uploading")) {
+      setStatus("يرفع الملفات…", "busy");
+      await Promise.all(usableAttachments.filter((a) => a.status === "uploading" && a.promise).map((a) => a.promise));
+    }
+    if (sendView !== viewSeq) { sendingLock = false; setStatus("جاهز", ""); return; }
+    const readyAtts = subtask ? [] : attachments.filter((a) => a.status === "ready");
+    if (!subtask && !readyAtts.length && attachments.some((a) => a.status === "error") && !String(text || "").trim()) {
+      setStatus("فشل رفع الملفات", "error");
+      sendingLock = false;
+      return;
+    }
+    const attNote = attachmentsNote(readyAtts);
+    const fullText = String(text || "") + attNote;
+
     welcomeEl.style.display = "none";
 
     // command detection: /command args
@@ -2479,9 +2978,12 @@
       user.text = subtask.description;
       lastUserText = "";
     } else {
-      user.nodes.bubble.innerHTML = md(text);
-      user.text = text;
-      lastUserText = String(text);
+      const filesHtml = readyAtts.length
+        ? `<div class="sent-files">${readyAtts.map((a) => `<span class="sf">${fileIconSvg()}<b>${esc(a.name)}</b><span>${esc(fmtBytes(a.size))}</span></span>`).join("")}</div>`
+        : "";
+      user.nodes.bubble.innerHTML = filesHtml + md(text);
+      user.text = fullText;
+      lastUserText = fullText;
     }
     scrollDown(true);
 
@@ -2503,15 +3005,21 @@
     try {
       const sid = await ensureSession();
       if (myView !== viewSeq) { try { currentAbort?.abort(); } catch {} return; }
-      const payload = { sessionId: sid, text: subtask ? "" : text, agent: currentAgent, model: currentModelObj() };
+      const payload = { sessionId: sid, text: subtask ? "" : fullText, agent: currentAgent, model: currentModelObj() };
       if (subtask) payload.subtask = subtask;
-      if (command) { payload.command = command; payload.arguments = args; payload.text = args || text; }
+      if (command) { payload.command = command; payload.arguments = (args || "") + attNote; payload.text = (args || text || "") + attNote; }
+      if (!subtask && readyAtts.length) {
+        const directFiles = await directImageParts(readyAtts);
+        if (directFiles.length) payload.files = directFiles;
+      }
       const res = await fetch("/api/chat", { method:"POST", headers: { "content-type":"application/json", "x-chat-token": TOKEN }, body: JSON.stringify(payload), signal: currentAbort.signal });
       if (!res.ok) {
         const t = await res.text();
         const ediv = document.createElement("div"); ediv.className="err"; ediv.textContent = "خطأ: " + t;
         assistant.body.appendChild(ediv); return;
       }
+      for (const a of readyAtts) { const i = attachments.indexOf(a); if (i >= 0) attachments.splice(i, 1); }
+      renderAttachments();
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       let buf = "";
@@ -2611,12 +3119,14 @@
       // this fetch while the run continues on the server. Only an explicit
       // stop (/api/abort) should settle them.
       currentAbort = null;
+      sendingLock = false;
       if (myView === viewSeq) handleComplete(assistant);
     }
   }
 
   /* ---------- wiring ---------- */
   function autoGrow() { inputEl.style.height = "auto"; inputEl.style.height = Math.min(inputEl.scrollHeight, 132) + "px"; }
+  initComposerActions();
   inputEl.addEventListener("input", autoGrow);
   inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(inputEl.value); } });
   sendBtn.onclick = () => send(inputEl.value);
@@ -2626,6 +3136,8 @@
     viewSeq++;
     if (streaming) { try { if (sessionId) await api("/api/abort",{method:"POST",body:JSON.stringify({sessionId})}); } catch {} }
     stopAttach();
+    stopMic();
+    clearAttachments();
     sessionId=""; currentParentID=""; localStorage.removeItem(LS_SESSION);
     messagesEl.innerHTML=""; welcomeEl.style.display=""; sessionTitleEl.textContent="دردشة مداد الرحمن";
     hidePerm(); rejectAllQuestions(); updateSubNav(null); updateSessionMeta(); renderSessions(); closeSidebar(); syncDelegateState();

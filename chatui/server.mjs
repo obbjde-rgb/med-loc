@@ -1,10 +1,13 @@
 import express from 'express';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PROJECT_ROOT = path.resolve(process.env.MIDAD_PROJECT_ROOT || process.env.PROJECT_ROOT || path.join(__dirname, '..'));
+
 
 const OPENCODE = process.env.OPENCODE_SERVER_URL || 'http://127.0.0.1:4096';
 const DEFAULT_MODEL = { providerID: 'opencode', modelID: 'big-pickle' };
@@ -498,13 +501,158 @@ function shapeMessage(m) {
  *  Express app
  * ------------------------------------------------------------------ */
 const app = express();
-app.use(express.json({ limit: '4mb' }));
 
-// Lightweight token gate for the API surface (protects the public tunnel)
+// Lightweight token gate for the API surface (protects the public tunnel).
+// Keep this ahead of body parsing so unauthorized uploads/JSON never buffer.
 app.use('/api', (req, res, next) => {
   const provided = req.get('x-chat-token') || req.query.t;
   if (provided === TOKEN) return next();
   res.status(401).json({ error: 'unauthorized' });
+});
+
+app.use(express.json({ limit: '64mb' }));
+
+/* ------------------------------------------------------------------ *
+ *  Local file streaming — lets the UI render images/audio/video/PDF
+ *  inline automatically, including files that live on this machine.
+ * ------------------------------------------------------------------ */
+const CHAT_PROJECT_ROOT = path.resolve(__dirname, '..');
+const CHAT_UPLOADS_DIR = path.join(CHAT_PROJECT_ROOT, '.midad-shared', 'uploads');
+const MEDIA_CONTENT_TYPES = {
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif',
+  '.webp': 'image/webp', '.avif': 'image/avif', '.bmp': 'image/bmp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.m4a': 'audio/mp4',
+  '.aac': 'audio/aac', '.flac': 'audio/flac', '.opus': 'audio/opus', '.weba': 'audio/webm',
+  '.mp4': 'video/mp4', '.webm': 'video/webm', '.ogv': 'video/ogg', '.mov': 'video/quicktime',
+  '.m4v': 'video/x-m4v', '.mkv': 'video/x-matroska', '.m3u8': 'application/vnd.apple.mpegurl',
+  '.pdf': 'application/pdf',
+};
+
+function uploadMime(filename, fallback) {
+  const type = String(fallback || '').split(';')[0].trim().toLowerCase();
+  if (/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/.test(type)) return type;
+  return MEDIA_CONTENT_TYPES[path.extname(filename).toLowerCase()] || 'application/octet-stream';
+}
+
+/* ------------------------------------------------------------------ *
+ *  Uploads — any file type and any size, streamed straight to disk
+ *  under .midad-shared/uploads so agents can read/analyze the files.
+ * ------------------------------------------------------------------ */
+app.post('/api/upload', (req, res) => {
+  const rawName = String(req.query.filename || req.get('x-file-name') || '').trim() || `upload_${Date.now()}.bin`;
+  const cleaned = path.basename(rawName).replace(/[^\p{L}\p{N}._()\- ]+/gu, '_').trim().slice(0, 140);
+  const safeName = cleaned || `upload_${Date.now()}.bin`;
+  const mime = uploadMime(safeName, req.query.mime || req.get('x-file-mime') || req.get('content-type'));
+  let done = false;
+  let target = '';
+
+  const fail = (status, message) => {
+    if (done) return;
+    done = true;
+    try { req.unpipe(); } catch {}
+    if (target) fs.unlink(target, () => {});
+    if (!res.headersSent && !res.writableEnded) {
+      try { res.status(status).json({ error: message }); } catch {}
+    }
+  };
+
+  try {
+    fs.mkdirSync(CHAT_UPLOADS_DIR, { recursive: true });
+    target = path.join(CHAT_UPLOADS_DIR, `${Date.now()}_${crypto.randomBytes(4).toString('hex')}_${safeName}`);
+    if (!target.startsWith(CHAT_UPLOADS_DIR + path.sep)) {
+      return res.status(400).json({ error: 'اسم ملف غير صالح.' });
+    }
+    const out = fs.createWriteStream(target);
+    let size = 0;
+    req.on('data', (chunk) => { size += chunk.length; });
+    req.on('aborted', () => fail(499, 'أُلغي رفع الملف.'));
+    req.on('error', () => fail(500, 'تعذر استلام الملف.'));
+    out.on('error', (err) => fail(500, err?.message || 'تعذر حفظ الملف.'));
+    out.on('finish', () => {
+      if (done) return;
+      done = true;
+      if (res.headersSent || res.writableEnded) return;
+      res.json({
+        ok: true,
+        filename: rawName,
+        name: safeName,
+        path: path.relative(CHAT_PROJECT_ROOT, target),
+        absolutePath: target,
+        mime,
+        size,
+      });
+    });
+    req.pipe(out);
+  } catch (err) {
+    fail(500, String(err?.message || err));
+  }
+});
+
+app.get('/api/media', (req, res) => {
+  try {
+    const rawPath = String(req.query.path || '').trim();
+    if (!rawPath) return res.status(400).json({ error: 'المسار مطلوب.' });
+    let target;
+    if (path.isAbsolute(rawPath)) {
+      target = path.resolve(rawPath);
+    } else {
+      target = path.resolve(CHAT_PROJECT_ROOT, rawPath);
+      if (target !== CHAT_PROJECT_ROOT && !target.startsWith(CHAT_PROJECT_ROOT + path.sep)) {
+        return res.status(403).json({ error: 'المسار خارج مجلد المشروع.' });
+      }
+    }
+    const real = fs.realpathSync(target);
+    const allowedRoots = [CHAT_PROJECT_ROOT, CHAT_UPLOADS_DIR, os.homedir(), os.tmpdir()].map((root) => {
+      try { return fs.realpathSync(root); } catch { return path.resolve(root); }
+    });
+    const inScope = allowedRoots.some((root) => real === root || real.startsWith(root + path.sep));
+    if (!inScope) return res.status(403).json({ error: 'المسار خارج النطاق المسموح.' });
+
+    const baseName = path.basename(real).toLowerCase();
+    const lowerReal = real.toLowerCase();
+    const isProtected =
+      baseName.startsWith('.env') ||
+      baseName.includes('secret') ||
+      baseName === 'id_rsa' ||
+      baseName === 'id_ed25519' ||
+      /\.(pem|key)$/.test(baseName) ||
+      lowerReal.includes(`${path.sep}.ssh${path.sep}`) ||
+      lowerReal.includes(`${path.sep}.gnupg${path.sep}`);
+    if (isProtected) return res.status(403).json({ error: 'ملف محمي لا يمكن عرضه.' });
+
+    const stat = fs.statSync(real);
+    if (!stat.isFile()) return res.status(400).json({ error: 'المسار ليس ملفًا.' });
+
+    const contentType = MEDIA_CONTENT_TYPES[path.extname(real).toLowerCase()] || 'application/octet-stream';
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Cache-Control', 'private, max-age=86400');
+
+    const range = req.headers.range;
+    const rangeMatch = range ? /^bytes=(\d*)-(\d*)$/.exec(range) : null;
+    if (rangeMatch) {
+      const total = stat.size;
+      let start = rangeMatch[1] ? Number.parseInt(rangeMatch[1], 10) : 0;
+      let end = rangeMatch[2] ? Number.parseInt(rangeMatch[2], 10) : total - 1;
+      if (Number.isNaN(start)) start = 0;
+      if (Number.isNaN(end)) end = total - 1;
+      if (start > end || start >= total) {
+        res.status(416).setHeader('Content-Range', `bytes */${total}`);
+        res.end();
+        return;
+      }
+      end = Math.min(end, total - 1);
+      res.status(206);
+      res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+      res.setHeader('Content-Length', String(end - start + 1));
+      fs.createReadStream(real, { start, end }).pipe(res);
+      return;
+    }
+    res.setHeader('Content-Length', String(stat.size));
+    fs.createReadStream(real).pipe(res);
+  } catch (err) {
+    res.status(404).json({ error: err instanceof Error ? err.message : 'تعذر فتح الملف.' });
+  }
 });
 
 const publicDir = path.join(__dirname, 'public');
@@ -1372,9 +1520,11 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(publicDir, 'index.html'));
 });
 
-app.listen(PORT, HOST, () => {
+const server = app.listen(PORT, HOST, () => {
   log(`listening on http://${HOST}:${PORT}`);
   log(`opencode upstream: ${OPENCODE}  default=${DEFAULT_MODEL.providerID}/${DEFAULT_MODEL.modelID}`);
 });
+// Allow very large / slow uploads without Node's 5-minute request timeout.
+server.requestTimeout = 0;
 
 export { TOKEN };

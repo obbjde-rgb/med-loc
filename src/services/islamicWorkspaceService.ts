@@ -33,7 +33,10 @@ export interface QuranReadResponse {
   surah: number;
   page: number;
   juz: number;
-  pageImageUrl: string;
+  pageImageUrl: string | null;
+  pageImageRiwaya?: string;
+  pageImageLabel?: string;
+  pageImageAvailable?: boolean;
   surahInfo: any;
   versesCount: number;
   verses: QuranVerse[];

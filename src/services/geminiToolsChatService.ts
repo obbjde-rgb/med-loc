@@ -170,8 +170,8 @@ export const ISLAMIC_TOOLS_CATALOG: IslamicToolDescriptor[] = [
     key: 'quranMushafPages',
     label: 'صفحات المصحف المصورة',
     group: 'quran',
-    source: 'Quran-PNG (1–604)',
-    description: 'عرض صور صفحات مصحف المدينة المنورة عالية الدقة (1–604) داخل المحادثة',
+    source: 'Quran-PNG (حفص) + KFGQPC (ورش) — 1–604',
+    description: 'عرض صور صفحات المصحف عالية الدقة برواية حفص أو ورش (1–604) داخل المحادثة',
   },
 
   // السنة النبوية والحديث الشريف (5)

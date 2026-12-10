@@ -1151,10 +1151,15 @@ export function QuranMushafWorkspaceView({ settingsVersion = 0 }: { settingsVers
                 <div className="w-full rounded-xl border border-stone-300/80 dark:border-slate-700 bg-white p-2 sm:p-3 shadow-sm">
                   <img
                     src={readData.pageImageUrl}
-                    alt={`صفحة المصحف ${readData.page}`}
+                    alt={`صفحة المصحف ${readData.page}${readData.pageImageLabel ? ` — ${readData.pageImageLabel}` : ''}`}
                     className="w-full h-auto rounded-lg mx-auto"
                   />
                 </div>
+                {readData.pageImageLabel ? (
+                  <div className="text-[10px] text-stone-500 dark:text-slate-400">
+                    مصحف {readData.pageImageLabel} — صفحة {readData.page}
+                  </div>
+                ) : null}
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
