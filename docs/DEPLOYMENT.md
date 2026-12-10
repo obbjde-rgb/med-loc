@@ -2,8 +2,8 @@
 
 ## 1. الروابط الرسمية للبيئات
 
-- **بيئة التطوير (Dev):** `https://ais-dev-q4fp6f6qg632wa3t5jtenp-20665452975.europe-west2.run.app`
-- **بيئة النشر المشتركة (Pre / Deploy):** `https://ais-pre-q4fp6f6qg632wa3t5jtenp-20665452975.europe-west2.run.app`
+- **بيئة التطوير (Dev):** `https://ais-dev-tipwapgjvvfu2c55j3crqu-512021432755.europe-west1.run.app`
+- **بيئة النشر المشتركة (Pre / Deploy):** `https://ais-pre-tipwapgjvvfu2c55j3crqu-512021432755.europe-west1.run.app`
 - **الخادم المحلي:** `http://127.0.0.1:3000` (ووكيل OpenCode المحلي `http://127.0.0.1:4096`)
 
 ---
