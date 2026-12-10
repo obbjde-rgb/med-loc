@@ -1,0 +1,22 @@
+# deps
+node_modules/
+
+# builds / generated
+build/
+dist/
+dev-dist/
+coverage/
+
+# runtime / shared state
+.midad-shared/
+.aistudio/
+
+# logs & OS
+*.log
+.DS_Store
+
+# secrets
+.env
+.env*
+!.env.example
+.midad-shared/*.secret.json
