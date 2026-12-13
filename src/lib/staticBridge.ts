@@ -359,6 +359,22 @@ function sseFrame(event: string, data: unknown): string {
   return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
 }
 
+function resolveThinkingLevel(model: string, level?: unknown): string | undefined {
+  const lower = String(model || '').toLowerCase();
+  if (!lower.includes('gemini-4') && !lower.includes('gemini-3')) return undefined;
+  const raw = String(level || '').toLowerCase();
+  if (!raw || raw === 'auto' || raw === 'none') return undefined;
+  const upper = raw.toUpperCase();
+  if (upper === 'XHIGH') {
+    return lower.includes('gemini-4-neon') || lower.includes('gemini-4-hydrogen') ? 'XHIGH' : 'HIGH';
+  }
+  if (upper === 'HIGH') return 'HIGH';
+  if (upper === 'MEDIUM') return 'MEDIUM';
+  if (upper === 'LOW') return 'LOW';
+  if (upper === 'MINIMAL') return 'MINIMAL';
+  return undefined;
+}
+
 async function handleToolsChatStream(init?: RequestInit): Promise<Response> {
   const key = readGeminiKey();
   if (!key) {
@@ -370,18 +386,24 @@ async function handleToolsChatStream(init?: RequestInit): Promise<Response> {
   const settings = readGeminiSettings();
   const model = String(body?.model || settings.taskExecutionModel);
   const contents = toContents(body?.messages);
-  const config: any = {};
-  if (body?.systemInstruction) {
-    config.systemInstruction = { parts: [{ text: String(body.systemInstruction) }] };
-  }
-  if (body?.thinkingLevel && String(body.thinkingLevel).toLowerCase() !== 'none') {
-    config.thinkingConfig = { thinkingLevel: String(body.thinkingLevel).toUpperCase() };
-  }
-  if (body?.enabledTools?.googleSearch) {
-    config.tools = [{ googleSearch: {} }];
-  }
   const payload: any = { contents };
+  const systemInstruction = String(body?.systemInstruction || '').trim();
+  if (systemInstruction) {
+    // REST API expects systemInstruction at the payload root, not inside
+    // generationConfig (the SDK's `config.systemInstruction` maps here).
+    payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+  }
+  const config: any = {};
+  const thinkingLevel = resolveThinkingLevel(model, body?.thinkingLevel);
+  if (thinkingLevel) {
+    config.thinkingConfig = { thinkingLevel };
+  }
   if (Object.keys(config).length) payload.generationConfig = config;
+  // `tools` is a root-level field of GenerateContentRequest, not a
+  // generationConfig field.
+  if (body?.enabledTools?.googleSearch) {
+    payload.tools = [{ googleSearch: {} }];
+  }
 
   const response = await geminiFetch(`models/${encodeURIComponent(model)}:streamGenerateContent`, key, payload, true);
   if (!response.ok) {
@@ -779,7 +801,8 @@ async function handleStaticOpenCodeStream(init?: RequestInit): Promise<Response>
   };
   if (body?.enableWebSearch) payload.tools = [{ googleSearch: {} }];
   if (body?.enableDeepThinking) {
-    payload.generationConfig = { thinkingConfig: { thinkingLevel: 'HIGH' } };
+    const level = resolveThinkingLevel(model, 'HIGH');
+    if (level) payload.generationConfig = { thinkingConfig: { thinkingLevel: level } };
   }
 
   const upstream = await geminiFetch(`models/${encodeURIComponent(model)}:streamGenerateContent`, key, payload, true).catch((err) => {
