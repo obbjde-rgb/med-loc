@@ -1,6 +1,12 @@
 import { handleStaticIslamic } from './staticIslamic';
 import { handleStaticOpenCode, readStaticOpenCodeBaseOverride } from './staticOpencode';
 import { publicAsset } from './publicAsset';
+import {
+  buildIslamicFunctionDeclarations,
+  executeQuranSunnahTool,
+  isIslamicToolFunction,
+  ISLAMIC_TOOL_LABELS_AR,
+} from '../../server/quranSunnahTools';
 
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const BACKEND_STORAGE_KEY = 'midad_backend_url';
@@ -375,6 +381,214 @@ function resolveThinkingLevel(model: string, level?: unknown): string | undefine
   return undefined;
 }
 
+function buildClientToolDeclarations(enabledTools: Record<string, boolean>): any[] {
+  const decls: any[] = [];
+  if (enabledTools?.googleSearch) {
+    decls.push({
+      name: 'google_search_grounding',
+      description:
+        'Search the live web using Google Search grounding for recent events, facts, news, prices, or citations.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          query: { type: 'STRING', description: 'Clear web search query.' },
+        },
+        required: ['query'],
+      },
+    });
+  }
+  if (enabledTools?.googleMaps) {
+    decls.push({
+      name: 'google_maps_grounding',
+      description:
+        'Search real-world places, restaurants, landmarks, addresses, distances, and reviews via Google Maps grounding.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          query: { type: 'STRING', description: 'Natural language places/geography search query.' },
+          latitude: { type: 'NUMBER', description: 'Optional latitude near user.' },
+          longitude: { type: 'NUMBER', description: 'Optional longitude near user.' },
+        },
+        required: ['query'],
+      },
+    });
+  }
+  if (enabledTools?.urlContext) {
+    decls.push({
+      name: 'fetch',
+      description:
+        'Fetch an http:// or https:// web page, API endpoint, or JSON/text resource and return its extracted readable content and status.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          url: { type: 'STRING', description: 'Full http:// or https:// URL to fetch.' },
+          method: { type: 'STRING', description: 'Optional HTTP method: GET (default) or HEAD.' },
+          maxChars: { type: 'INTEGER', description: 'Maximum characters to return (default 12000, max 30000).' },
+        },
+        required: ['url'],
+      },
+    });
+  }
+  decls.push({
+    name: 'get_current_time',
+    description: 'Get the current date and time in ISO, UTC, and requested IANA time zone.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        timeZone: { type: 'STRING', description: 'Optional IANA time zone such as Asia/Riyadh or UTC.' },
+      },
+    },
+  });
+  return decls;
+}
+
+interface StaticToolResult {
+  responsePayload: Record<string, unknown>;
+  summary: string;
+  webSources?: Array<{ title: string; uri: string }>;
+  searchQueries?: string[];
+  mapPlaces?: Array<{ title: string; uri: string; snippet?: string }>;
+  artifact?: {
+    id: string;
+    kind: 'image' | 'audio' | 'video' | 'decision' | 'embedding' | 'map' | 'research';
+    title: string;
+    mimeType?: string;
+    dataUrl?: string;
+    text?: string;
+    meta?: Record<string, unknown>;
+  };
+}
+
+async function executeClientTool(
+  name: string,
+  args: Record<string, unknown>,
+  model: string,
+  key: string,
+  userLocation?: { latitude: number; longitude: number },
+): Promise<StaticToolResult> {
+  if (name === 'get_current_time') {
+    const now = new Date();
+    const timeZone =
+      typeof args.timeZone === 'string' && args.timeZone.trim()
+        ? args.timeZone.trim()
+        : Intl.DateTimeFormat().resolvedOptions().timeZone;
+    let local: string;
+    try {
+      local = new Intl.DateTimeFormat('ar', {
+        dateStyle: 'full',
+        timeStyle: 'long',
+        timeZone,
+      }).format(now);
+    } catch {
+      throw new Error(`المنطقة الزمنية غير صالحة: ${timeZone}`);
+    }
+    return {
+      responsePayload: {
+        ok: true,
+        iso: now.toISOString(),
+        utc: now.toUTCString(),
+        timeZone,
+        local,
+      },
+      summary: `الوقت الآن: ${local}`,
+    };
+  }
+
+  if (name === 'fetch') {
+    const target = String(args.url || '').trim();
+    if (!/^https?:\/\//i.test(target)) {
+      throw new Error('يرجى تمرير رابط http:// أو https:// صالح.');
+    }
+    const method = String(args.method || 'GET').toUpperCase() === 'HEAD' ? 'HEAD' : 'GET';
+    const maxChars = Math.max(1, Math.min(30000, Number(args.maxChars || 12000)));
+    const resp = await originalFetch!(target, { method });
+    const contentType = resp.headers.get('content-type') || '';
+    const raw = method === 'HEAD' ? '' : await resp.text();
+    const readable = /html/i.test(contentType)
+      ? raw
+          .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+          .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/&nbsp;/gi, ' ')
+          .replace(/&amp;/gi, '&')
+          .replace(/&lt;/gi, '<')
+          .replace(/&gt;/gi, '>')
+          .replace(/\s+/g, ' ')
+          .trim()
+      : raw;
+    return {
+      responsePayload: {
+        ok: resp.ok,
+        status: resp.status,
+        url: resp.url || target,
+        contentType,
+        text: readable.slice(0, maxChars),
+        truncated: readable.length > maxChars,
+      },
+      summary: `جلب ${target} (HTTP ${resp.status})`,
+    };
+  }
+
+  if (name === 'google_search_grounding' || name === 'google_maps_grounding') {
+    const query = String(args.query || '').trim();
+    if (!query) throw new Error('يرجى تحديد نص البحث.');
+    const isMaps = name === 'google_maps_grounding';
+    const latitude = typeof args.latitude === 'number' ? args.latitude : userLocation?.latitude;
+    const longitude = typeof args.longitude === 'number' ? args.longitude : userLocation?.longitude;
+    const payload: any = {
+      contents: [{ role: 'user', parts: [{ text: query }] }],
+      tools: [isMaps ? { googleMaps: {} } : { googleSearch: {} }],
+    };
+    if (isMaps && typeof latitude === 'number' && typeof longitude === 'number') {
+      payload.toolConfig = { retrievalConfig: { latLng: { latitude, longitude } } };
+    }
+    const resp = await geminiFetch(`models/${encodeURIComponent(model)}:generateContent`, key, payload, false);
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      throw new Error(data?.error?.message || `Gemini error ${resp.status}`);
+    }
+    const candidate = data?.candidates?.[0];
+    const answer = String(
+      candidate?.content?.parts?.map((p: any) => (typeof p?.text === 'string' ? p.text : '')).join('') || '',
+    ).trim();
+    const grounding = candidate?.groundingMetadata;
+    const chunks: any[] = Array.isArray(grounding?.groundingChunks) ? grounding.groundingChunks : [];
+    if (isMaps) {
+      const mapPlaces: Array<{ title: string; uri: string; snippet?: string }> = [];
+      for (const c of chunks) {
+        if (!c?.maps?.uri) continue;
+        const snippet = c.maps.placeAnswerSources?.reviewSnippets?.[0]?.content;
+        mapPlaces.push({
+          title: String(c.maps.title || 'موقع على الخريطة'),
+          uri: String(c.maps.uri),
+          snippet: snippet ? String(snippet) : undefined,
+        });
+      }
+      return {
+        responsePayload: { answer, places: mapPlaces },
+        summary: `نتائج خرائط Google (${mapPlaces.length} موقعاً)`,
+        mapPlaces,
+      };
+    }
+    const webSources: Array<{ title: string; uri: string }> = [];
+    for (const c of chunks) {
+      if (!c?.web?.uri) continue;
+      webSources.push({ title: String(c.web.title || c.web.uri), uri: String(c.web.uri) });
+    }
+    const searchQueries = Array.isArray(grounding?.webSearchQueries)
+      ? grounding.webSearchQueries.map(String)
+      : [query];
+    return {
+      responsePayload: { answer, sources: webSources },
+      summary: `نتائج Google Search (${webSources.length} مصدراً)`,
+      webSources,
+      searchQueries,
+    };
+  }
+
+  throw new Error(`الأداة غير مدعومة في النسخة الثابتة: ${name}`);
+}
+
 async function handleToolsChatStream(init?: RequestInit): Promise<Response> {
   const key = readGeminiKey();
   if (!key) {
@@ -386,113 +600,247 @@ async function handleToolsChatStream(init?: RequestInit): Promise<Response> {
   const settings = readGeminiSettings();
   const model = String(body?.model || settings.taskExecutionModel);
   const contents = toContents(body?.messages);
-  const payload: any = { contents };
   const systemInstruction = String(body?.systemInstruction || '').trim();
-  if (systemInstruction) {
-    // REST API expects systemInstruction at the payload root, not inside
-    // generationConfig (the SDK's `config.systemInstruction` maps here).
-    payload.systemInstruction = { parts: [{ text: systemInstruction }] };
-  }
-  const config: any = {};
   const thinkingLevel = resolveThinkingLevel(model, body?.thinkingLevel);
-  if (thinkingLevel) {
-    config.thinkingConfig = { thinkingLevel };
+  const enabledTools = body?.enabledTools || {};
+  const enabledIslamicTools = body?.enabledIslamicTools || {};
+  const declarations = [
+    ...buildIslamicFunctionDeclarations(enabledIslamicTools),
+    ...buildClientToolDeclarations(enabledTools),
+  ];
+  const tools: any[] = [];
+  if (declarations.length) {
+    tools.push({ functionDeclarations: declarations });
   }
-  if (Object.keys(config).length) payload.generationConfig = config;
-  // `tools` is a root-level field of GenerateContentRequest, not a
-  // generationConfig field.
-  if (body?.enabledTools?.googleSearch) {
-    payload.tools = [{ googleSearch: {} }];
-  }
-
-  const response = await geminiFetch(`models/${encodeURIComponent(model)}:streamGenerateContent`, key, payload, true);
-  if (!response.ok) {
-    const text = await response.text().catch(() => '');
-    let message = text;
-    try {
-      message = JSON.parse(text)?.error?.message || text;
-    } catch {
-      // keep text
-    }
-    return jsonResponse({ error: message || `Gemini error ${response.status}` }, response.status);
-  }
-
   const encoder = new TextEncoder();
-  const decoder = new TextDecoder();
-  const reader = response.body?.getReader();
-  if (!reader) return jsonResponse({ error: 'Gemini stream unavailable' }, 502);
-
-  let textAccumulator = '';
-  let thoughtAccumulator = '';
+  const MAX_TURNS = 6;
   const streamBody = new ReadableStream({
     async start(controller) {
-      const push = (event: string, data: unknown) => controller.enqueue(encoder.encode(sseFrame(event, data)));
-      push('session_start', { requestId, model, startedAt });
-      push('turn_start', { requestId, model });
-      let buffer = '';
+      const push = (event: string, data: unknown) => {
+        try {
+          controller.enqueue(encoder.encode(sseFrame(event, data)));
+        } catch {
+          // stream already closed by the client
+        }
+      };
+      let textLength = 0;
+      let thoughtLength = 0;
+      let toolCallsCount = 0;
+      push('session_start', {
+        requestId,
+        model,
+        startedAt,
+        enabledTools: Object.keys(enabledTools).filter((k) => enabledTools[k] === true),
+        enabledIslamicTools: Object.keys(enabledIslamicTools).filter((k) => enabledIslamicTools[k] === true),
+        fallbackTools: [],
+      });
       try {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || '';
-          for (const line of lines) {
-            if (!line.startsWith('data: ')) continue;
-            let chunk: any;
+        for (let turn = 1; turn <= MAX_TURNS; turn += 1) {
+          push('turn_start', { requestId, model, step: turn });
+          const payload: any = { contents };
+          if (systemInstruction) {
+            // REST API expects systemInstruction at the payload root, not inside
+            // generationConfig (the SDK's `config.systemInstruction` maps here).
+            payload.systemInstruction = { parts: [{ text: systemInstruction }] };
+          }
+          if (thinkingLevel) {
+            payload.generationConfig = { thinkingConfig: { thinkingLevel } };
+          }
+          if (tools.length) {
+            // `tools` is a root-level field of GenerateContentRequest, not a
+            // generationConfig field.
+            payload.tools = tools;
+          }
+
+          const response = await geminiFetch(
+            `models/${encodeURIComponent(model)}:streamGenerateContent`,
+            key,
+            payload,
+            true,
+          );
+          if (!response.ok) {
+            const text = await response.text().catch(() => '');
+            let message = text;
             try {
-              chunk = JSON.parse(line.slice(6));
+              message = JSON.parse(text)?.error?.message || text;
             } catch {
-              continue;
+              // keep text
             }
-            for (const part of chunk?.candidates?.[0]?.content?.parts || []) {
-              if (typeof part?.text !== 'string') continue;
-              if (part.thought) {
-                thoughtAccumulator += part.text;
-                push('thought_delta', { text: part.text });
-              } else {
-                textAccumulator += part.text;
-                push('text_delta', { text: part.text });
+            push('error', { message: message || `Gemini error ${response.status}` });
+            try {
+              controller.close();
+            } catch {
+              // ignore
+            }
+            return;
+          }
+          const reader = response.body?.getReader();
+          if (!reader) {
+            push('error', { message: 'Gemini stream unavailable' });
+            try {
+              controller.close();
+            } catch {
+              // ignore
+            }
+            return;
+          }
+
+          const decoder = new TextDecoder();
+          let buffer = '';
+          const functionCalls: Array<{ name: string; args: Record<string, unknown> }> = [];
+          const modelParts: any[] = [];
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+            for (const line of lines) {
+              if (!line.startsWith('data: ')) continue;
+              let chunk: any;
+              try {
+                chunk = JSON.parse(line.slice(6));
+              } catch {
+                continue;
+              }
+              const parts = chunk?.candidates?.[0]?.content?.parts || [];
+              for (const part of parts) {
+                if (part?.functionCall?.name) {
+                  functionCalls.push({
+                    name: String(part.functionCall.name),
+                    args: part.functionCall.args || {},
+                  });
+                  modelParts.push(part);
+                  continue;
+                }
+                if (typeof part?.text !== 'string') continue;
+                modelParts.push(part);
+                if (part.thought) {
+                  thoughtLength += part.text.length;
+                  push('thought_delta', { text: part.text });
+                } else {
+                  textLength += part.text.length;
+                  push('text_delta', { text: part.text });
+                }
+              }
+              const grounding = chunk?.candidates?.[0]?.groundingMetadata;
+              if (grounding) {
+                push('grounding', {
+                  webSources: (grounding.groundingChunks || [])
+                    .map((item: any) => item?.web)
+                    .filter(Boolean)
+                    .map((web: any) => ({ title: web.title || web.uri, uri: web.uri })),
+                  searchQueries: grounding.webSearchQueries || [],
+                  urlContexts: [],
+                  mapPlaces: [],
+                });
+              }
+              const usage = chunk?.usageMetadata;
+              if (usage) {
+                push('usage', {
+                  inputTokens: usage.promptTokenCount,
+                  outputTokens: usage.candidatesTokenCount,
+                  thoughtTokens: usage.thoughtsTokenCount,
+                  totalTokens: usage.totalTokenCount,
+                });
               }
             }
-            const grounding = chunk?.candidates?.[0]?.groundingMetadata;
-            if (grounding) {
-              push('grounding', {
-                webSources: (grounding.groundingChunks || [])
-                  .map((item: any) => item?.web)
-                  .filter(Boolean)
-                  .map((web: any) => ({ title: web.title || web.uri, uri: web.uri })),
-                searchQueries: grounding.webSearchQueries || [],
-                urlContexts: [],
-                mapPlaces: [],
-              });
+          }
+
+          if (functionCalls.length === 0) {
+            push('done', {
+              requestId,
+              totalDurationMs: Date.now() - startedAt,
+              toolCallsCount,
+              textLength,
+              thoughtLength,
+            });
+            try {
+              controller.close();
+            } catch {
+              // ignore
             }
-            const usage = chunk?.usageMetadata;
-            if (usage) {
-              push('usage', {
-                inputTokens: usage.promptTokenCount,
-                outputTokens: usage.candidatesTokenCount,
-                thoughtTokens: usage.thoughtsTokenCount,
-                totalTokens: usage.totalTokenCount,
+            return;
+          }
+
+          contents.push({ role: 'model', parts: modelParts });
+          const responseParts: any[] = [];
+          for (const call of functionCalls) {
+            toolCallsCount += 1;
+            const callId = `call-${Date.now()}-${toolCallsCount}`;
+            const clientLabel =
+              {
+                google_search_grounding: 'بحث Google المباشر',
+                google_maps_grounding: 'خرائط Google',
+                get_current_time: 'الوقت والتاريخ الحالي',
+                fetch: 'جلب محتوى رابط',
+              }[call.name] || '';
+            const label = ISLAMIC_TOOL_LABELS_AR[call.name] || clientLabel || call.name;
+            push('tool_call', { callId, name: call.name, label, args: call.args });
+            const toolStartedAt = Date.now();
+            try {
+              const result: StaticToolResult = isIslamicToolFunction(call.name)
+                ? await executeQuranSunnahTool(call.name, call.args, body?.userLocation)
+                : await executeClientTool(call.name, call.args, model, key, body?.userLocation);
+              push('tool_result', {
+                callId,
+                name: call.name,
+                label,
+                status: 'done',
+                durationMs: Date.now() - toolStartedAt,
+                summary: result.summary,
+              });
+              if (result.webSources?.length || result.mapPlaces?.length) {
+                push('grounding', {
+                  webSources: result.webSources || [],
+                  searchQueries: result.searchQueries || [],
+                  urlContexts: [],
+                  mapPlaces: result.mapPlaces || [],
+                });
+              }
+              if (result.artifact) {
+                push('artifact', result.artifact);
+              }
+              responseParts.push({
+                functionResponse: { name: call.name, response: result.responsePayload },
+              });
+            } catch (error: any) {
+              const message = error?.message || 'تعذر تنفيذ الأداة.';
+              push('tool_result', {
+                callId,
+                name: call.name,
+                label,
+                status: 'error',
+                durationMs: Date.now() - toolStartedAt,
+                summary: message,
+              });
+              responseParts.push({
+                functionResponse: { name: call.name, response: { error: message } },
               });
             }
           }
+          contents.push({ role: 'user', parts: responseParts });
         }
         push('done', {
           requestId,
           totalDurationMs: Date.now() - startedAt,
-          toolCallsCount: 0,
-          textLength: textAccumulator.length,
-          thoughtLength: thoughtAccumulator.length,
+          toolCallsCount,
+          textLength,
+          thoughtLength,
         });
+        try {
+          controller.close();
+        } catch {
+          // ignore
+        }
       } catch (error: any) {
         push('error', { message: error?.message || 'تعذر إكمال البث.' });
-      } finally {
-        controller.close();
+        try {
+          controller.close();
+        } catch {
+          // ignore
+        }
       }
-    },
-    cancel() {
-      reader.cancel().catch(() => {});
     },
   });
 
