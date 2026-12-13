@@ -3,10 +3,6 @@ import { handleStaticOpenCode, readStaticOpenCodeBaseOverride } from './staticOp
 import { publicAsset } from './publicAsset';
 
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
-// Only med-loc's own ports. Other local projects (3001/3003/3004) must never
-// be mistaken for this backend: their SPA fallback answers 200 to /api/health,
-// which previously hijacked every API call when port 3002 was stopped.
-const DEFAULT_BACKEND_CANDIDATES = ['http://127.0.0.1:3002', 'http://localhost:3002', 'http://127.0.0.1:3000', 'http://localhost:3000'];
 const BACKEND_STORAGE_KEY = 'midad_backend_url';
 const GEMINI_KEY_STORAGE = 'midad_gemini_api_key_v1';
 const GEMINI_SETTINGS_STORAGE = 'midad_gemini_settings_v1';
@@ -109,13 +105,18 @@ async function probeBackend(base: string): Promise<boolean> {
 
 function discoverBackend(): Promise<string | null> {
   if (backendBase) return Promise.resolve(backendBase);
+  // Static hosting (GitHub Pages): never probe loopback automatically. The
+  // built-in static handlers cover the interface with zero local servers.
+  // A backend is used only when the user explicitly configured one.
+  const configuredNow = readConfiguredBackend();
+  if (!configuredNow) return Promise.resolve(null);
   if (discoveryInFlight && discovery) return discovery;
   if (discovery && Date.now() < discoveryRetryAt) return discovery;
   discoveryInFlight = true;
   discovery = (async () => {
     try {
-      const configured = readConfiguredBackend();
-      const candidates = Array.from(new Set(configured ? [configured, ...DEFAULT_BACKEND_CANDIDATES] : DEFAULT_BACKEND_CANDIDATES));
+      const configured = configuredNow;
+      const candidates = [configured];
       // Probe in parallel (bounded by the 900ms per-probe timeout) instead of
       // sequentially, so a stopped backend never stalls the page for ~10s.
       const results = await Promise.all(candidates.map((candidate) => probeBackend(candidate)));
@@ -821,17 +822,14 @@ async function probeOpenCodeCandidate(base: string, healthPath: string, validate
 
 function discoverOpenCodeBase(): Promise<string | null> {
   if (opencodeBase) return Promise.resolve(opencodeBase);
+  const override = readStaticOpenCodeBaseOverride();
+  // No explicit OpenCode server on static hosting: stay offline without
+  // hammering loopback ports (no local servers are required to browse).
+  if (!override) return Promise.resolve(null);
   if (opencodeInFlight && opencodeDiscovery) return opencodeDiscovery;
   if (opencodeDiscovery && Date.now() < opencodeRetryAt) return opencodeDiscovery;
-  const override = readStaticOpenCodeBaseOverride();
   const candidates: Array<{ base: string; path: string; validate: (d: any) => boolean }> = [];
-  if (override) candidates.push({ base: override, path: '/global/health', validate: (d) => !!d && d.healthy === true });
-  candidates.push(
-    { base: 'http://127.0.0.1:4098', path: '/__bridge_health', validate: (d) => !!d && d.ok === true },
-    { base: 'http://localhost:4098', path: '/__bridge_health', validate: (d) => !!d && d.ok === true },
-    { base: 'http://127.0.0.1:4096', path: '/global/health', validate: (d) => !!d && d.healthy === true },
-    { base: 'http://localhost:4096', path: '/global/health', validate: (d) => !!d && d.healthy === true },
-  );
+  candidates.push({ base: override, path: '/global/health', validate: (d) => !!d && d.healthy === true });
   opencodeInFlight = true;
   opencodeDiscovery = (async () => {
     try {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, Copy, Link2, Server } from 'lucide-react';
 import type { RuntimeStatus } from '../services/aiService';
+import { isStaticDeployment } from '../lib/staticBridge';
 
 interface LocalContainerViewProps {
   status: RuntimeStatus | null;
@@ -30,6 +31,11 @@ export function LocalContainerView({
 
   return (
     <div className="space-y-3.5">
+      {isStaticDeployment() && (
+        <div className="rounded-xl border border-emerald-200 dark:border-emerald-500/25 bg-emerald-50 dark:bg-emerald-500/10 p-3 text-[11px] leading-5 text-emerald-900 dark:text-emerald-200">
+          أنت في نسخة GitHub Pages الثابتة: الواجهة والقرآن والموسوعة تعمل دون أي خادم. هذا القسم اختياري فقط لربط وكيل OpenCode بخادم يشغّله المستخدم (محلي أو بعيد)، وإلا فكل بقية المنصة تعمل طبيعية.
+        </div>
+      )}
       {/* Live Container Ports & 127.0.0.1:4096 Binding */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-3.5 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">

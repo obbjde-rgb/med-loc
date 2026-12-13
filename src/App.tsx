@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, Eye, EyeOff, Link2, ListMusic, Monitor, Moon, Settings, Sun } from 'lucide-react';
+import { BookOpen, Eye, EyeOff, Link2, ListMusic, Monitor, Moon, Settings, Sun, X } from 'lucide-react';
 import { HaramainLivePlayerModal } from './components/HaramainLivePlayerModal';
 import {
   connectLocalServer,
@@ -40,6 +40,7 @@ import { IslamicEncyclopediaWorshipView } from './components/IslamicEncyclopedia
 import { PlatformGuideShowcaseModal } from './components/PlatformGuideShowcaseModal';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { publicAsset } from './lib/publicAsset';
+import { isStaticDeployment } from './lib/staticBridge';
 
 type PrimaryTab =
   | 'gemini-chat'
@@ -58,6 +59,14 @@ export type FontPreference = 'system' | 'editorial';
 export default function App() {
   const [activeTab, setActiveTab] = useState<PrimaryTab>('gemini-chat');
   const [m3uMiniDock, setM3uMiniDock] = useState(false);
+  const [staticNoticeDismissed, setStaticNoticeDismissed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('midad_static_notice_dismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const staticMode = isStaticDeployment();
   const [themePreference, setThemePreference] = useState<ThemePreference>(() => {
     try {
       const saved = localStorage.getItem('midad_theme_preference');
@@ -515,6 +524,42 @@ export default function App() {
             </div>
           </div>
         </header>
+      )}
+
+      {staticMode && !staticNoticeDismissed && (
+        <div className="px-3 py-2 border-b border-emerald-200 dark:border-emerald-500/20 bg-emerald-50 dark:bg-emerald-500/10 text-[11px] text-emerald-900 dark:text-emerald-200 flex items-center gap-2 flex-wrap shrink-0">
+          <span className="font-bold">نسخة GitHub Pages الثابتة:</span>
+          <span>القرآن والموسوعة وبحث Gemini تعمل مباشرةً دون أي خادم. أدخل مفتاح Gemini لتفعيل المحادثة، واربط خادم OpenCode إن رغبت بأدوات الوكيل.</span>
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="h-6 px-2 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold cursor-pointer"
+          >
+            إدخال مفتاح Gemini
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('local')}
+            className="h-6 px-2 rounded-md border border-emerald-300 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-200 text-[11px] font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-500/15 cursor-pointer"
+          >
+            ربط OpenCode
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setStaticNoticeDismissed(true);
+              try {
+                localStorage.setItem('midad_static_notice_dismissed', '1');
+              } catch {
+                // ignore
+              }
+            }}
+            className="ms-auto inline-flex items-center justify-center w-6 h-6 rounded-md hover:bg-emerald-100 dark:hover:bg-emerald-500/15 cursor-pointer shrink-0"
+            aria-label="إغلاق التنبيه"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
       )}
 
       {/* Main Content Area */}

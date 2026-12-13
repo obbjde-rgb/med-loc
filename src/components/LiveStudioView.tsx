@@ -25,6 +25,7 @@ import {
 import { GEMINI_TTS_VOICES } from '../services/geminiTtsService';
 import { isPictureInPictureSupported, togglePictureInPicture } from '../services/pictureInPicture';
 import { upsertChatLog, type ConversationLogRecord } from '../services/chatLogsService';
+import { isStaticDeployment } from '../lib/staticBridge';
 import { ConversationLogsDrawer } from './ConversationLogsDrawer';
 
 interface TranscriptEntry {
@@ -406,7 +407,15 @@ export function LiveStudioView({ settingsVersion = 0 }: { settingsVersion?: numb
         {/* Missing Key / Error Alert */}
         {configured === false && (
           <div className="px-3 py-2 rounded-lg border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-xs text-amber-800 dark:text-amber-300">
-            مفتاح <span className="font-mono" dir="ltr">GEMINI_API_KEY</span> غير مضبوط في الخادم.
+            {isStaticDeployment() ? (
+              <>
+                أدخل مفتاح <span className="font-mono" dir="ltr">Gemini API</span> من إعدادات المنصة لتفعيل الصوت المباشر — لا حاجة لخادم.
+              </>
+            ) : (
+              <>
+                مفتاح <span className="font-mono" dir="ltr">GEMINI_API_KEY</span> غير مضبوط في الخادم.
+              </>
+            )}
           </div>
         )}
 

@@ -57,6 +57,7 @@ import {
 import { speakWithGeminiTts, stopGeminiAudio } from '../services/geminiTtsService';
 import { isPictureInPictureSupported, togglePictureInPicture } from '../services/pictureInPicture';
 import { upsertChatLog, type ConversationLogRecord } from '../services/chatLogsService';
+import { isStaticDeployment } from '../lib/staticBridge';
 import { ConversationLogsDrawer } from './ConversationLogsDrawer';
 import { RichMediaPreview } from './RichMediaPreview';
 import { VoiceInputButton } from './VoiceInputButton';
@@ -1206,7 +1207,15 @@ export function GeminiToolsChatView({ settingsVersion = 0, focusMode = false }: 
       {/* Alerts */}
       {serverConfigured === false && (
         <div className="px-4 py-1.5 bg-amber-50 dark:bg-amber-500/10 border-b border-amber-200 dark:border-amber-500/20 text-xs text-amber-800 dark:text-amber-300 shrink-0">
-          مفتاح <span className="font-mono" dir="ltr">GEMINI_API_KEY</span> غير مضبوط على الخادم. يرجى إضافته في لوحة <span className="font-semibold">Settings &gt; Secrets</span> لتشغيل الأدوات والبث الحي.
+          {isStaticDeployment() ? (
+            <>
+              أدخل مفتاح <span className="font-mono" dir="ltr">Gemini API</span> من إعدادات المنصة (أيقونة الترس) لتفعيل المحادثة والأدوات — لا حاجة لأي خادم في نسخة GitHub Pages.
+            </>
+          ) : (
+            <>
+              مفتاح <span className="font-mono" dir="ltr">GEMINI_API_KEY</span> غير مضبوط على الخادم. يرجى إضافته في لوحة <span className="font-semibold">Settings &gt; Secrets</span> لتشغيل الأدوات والبث الحي.
+            </>
+          )}
         </div>
       )}
       {errorBanner && (
