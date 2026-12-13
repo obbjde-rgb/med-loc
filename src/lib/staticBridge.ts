@@ -429,6 +429,21 @@ function buildClientToolDeclarations(enabledTools: Record<string, boolean>): any
       },
     });
   }
+  if (enabledTools?.codeExecution) {
+    decls.push({
+      name: 'code_execution',
+      description:
+        'Run Python code or perform precise calculations and data processing using Gemini server-side code execution.',
+      parameters: {
+        type: 'OBJECT',
+        properties: {
+          task: { type: 'STRING', description: 'What to compute, analyze, or execute, with any needed data.' },
+          code: { type: 'STRING', description: 'Optional Python code to run when it is already known.' },
+        },
+        required: ['task'],
+      },
+    });
+  }
   decls.push({
     name: 'get_current_time',
     description: 'Get the current date and time in ISO, UTC, and requested IANA time zone.',
@@ -526,6 +541,39 @@ async function executeClientTool(
         truncated: readable.length > maxChars,
       },
       summary: `جلب ${target} (HTTP ${resp.status})`,
+    };
+  }
+
+  if (name === 'code_execution') {
+    const task = String(args.task || '').trim();
+    if (!task) throw new Error('يرجى تحديد المهمة أو الكود المطلوب تنفيذه.');
+    const code = typeof args.code === 'string' && args.code.trim() ? args.code.trim() : '';
+    const payload: any = {
+      contents: [{ role: 'user', parts: [{ text: code ? `${task}\n\n\`\`\`python\n${code}\n\`\`\`` : task }] }],
+      tools: [{ codeExecution: {} }],
+    };
+    const resp = await geminiFetch(`models/${encodeURIComponent(model)}:generateContent`, key, payload, false);
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      throw new Error(data?.error?.message || `Gemini error ${resp.status}`);
+    }
+    const parts: any[] = data?.candidates?.[0]?.content?.parts || [];
+    const answer = parts
+      .map((p) => (typeof p?.text === 'string' ? p.text : ''))
+      .join('')
+      .trim();
+    const executable = parts.find((p) => p?.executableCode);
+    const outcome = parts.find((p) => p?.codeExecutionResult)?.codeExecutionResult;
+    return {
+      responsePayload: {
+        ok: outcome?.outcome !== 'OUTCOME_FAILED',
+        answer,
+        language: executable?.executableCode?.language || 'PYTHON',
+        code: executable?.executableCode?.code || code,
+        outcome: outcome?.outcome || 'OUTCOME_OK',
+        output: outcome?.output || '',
+      },
+      summary: `تنفيذ الكود (${outcome?.outcome || 'OUTCOME_OK'})`,
     };
   }
 
@@ -774,6 +822,7 @@ async function handleToolsChatStream(init?: RequestInit): Promise<Response> {
                 google_maps_grounding: 'خرائط Google',
                 get_current_time: 'الوقت والتاريخ الحالي',
                 fetch: 'جلب محتوى رابط',
+                code_execution: 'تنفيذ Python (Gemini)',
               }[call.name] || '';
             const label = ISLAMIC_TOOL_LABELS_AR[call.name] || clientLabel || call.name;
             push('tool_call', { callId, name: call.name, label, args: call.args });
