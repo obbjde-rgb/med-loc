@@ -39,6 +39,7 @@ import { QuranMushafWorkspaceView } from './components/QuranMushafWorkspaceView'
 import { IslamicEncyclopediaWorshipView } from './components/IslamicEncyclopediaWorshipView';
 import { PlatformGuideShowcaseModal } from './components/PlatformGuideShowcaseModal';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
+import { publicAsset } from './lib/publicAsset';
 
 type PrimaryTab =
   | 'gemini-chat'
@@ -393,7 +394,7 @@ export default function App() {
                 className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 cursor-pointer hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
               >
                 <img
-                  src="/icon.svg"
+                  src={publicAsset('icon.svg')}
                   alt="مداد الرحمن"
                   referrerPolicy="no-referrer"
                   className="w-5 h-5 rounded-md shrink-0"

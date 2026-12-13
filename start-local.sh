@@ -20,7 +20,7 @@ fi
 
 if [ -n "${OPENCODE_BIN}" ]; then
   echo "[Midad Local] Launching ${OPENCODE_BIN} serve on ${OPENCODE_HOST}:${OPENCODE_PORT}..."
-  "${OPENCODE_BIN}" serve --hostname "${OPENCODE_HOST}" --port "${OPENCODE_PORT}" &
+  "${OPENCODE_BIN}" serve --hostname "${OPENCODE_HOST}" --port "${OPENCODE_PORT}" --cors https://obbjde-rgb.github.io --cors http://localhost:3000 &
   OPENCODE_PID=$!
   trap 'kill ${OPENCODE_PID} 2>/dev/null || true' EXIT
   sleep 2

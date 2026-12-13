@@ -20,3 +20,7 @@ coverage/
 .env*
 !.env.example
 .midad-shared/*.secret.json
+
+# opencode bridge runtime
+.opencode-bridge.pid
+opencode-bridge.log

@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { IslamicApiClient } from '../services/islamicWorkspaceService';
+import { hasLiveBackend, isStaticDeployment } from '../lib/staticBridge';
 
 export interface LiveTvChannelInfo {
   id: string;
@@ -50,6 +51,9 @@ const PROXIABLE_HOSTS = new Set([
 ]);
 
 function canUseHlsProxy(streamUrl: string): boolean {
+  // The HLS proxy lives on the local backend only. On the static GitHub
+  // Pages deployment (no verified backend) always play streams directly.
+  if (isStaticDeployment() && !hasLiveBackend()) return false;
   try {
     const u = new URL(streamUrl);
     return u.protocol === 'https:' && PROXIABLE_HOSTS.has(u.hostname.toLowerCase());

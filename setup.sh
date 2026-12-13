@@ -23,11 +23,11 @@ trap cleanup EXIT
 echo "جاري تشغيل OpenCode على المنفذ 4096..."
 cleanup; sleep 1
 OC_BIN="$(command -v opencode || echo ./node_modules/.bin/opencode)"
-"$OC_BIN" serve --hostname 127.0.0.1 --port 4096 --cors http://localhost:3000 --print-logs >/tmp/opencode-serve.log 2>&1 &
+"$OC_BIN" serve --hostname 127.0.0.1 --port 4096 --cors http://localhost:3000 --cors https://obbjde-rgb.github.io --cors http://127.0.0.1:3000 --print-logs >/tmp/opencode-serve.log 2>&1 &
 OC_PID=$!; sleep 2
 if ! kill -0 "$OC_PID" 2>/dev/null; then
   rm -rf ~/.cache/opencode
-  "$OC_BIN" serve --hostname 127.0.0.1 --port 4096 --cors http://localhost:3000 --print-logs >/tmp/opencode-serve.log 2>&1 &
+  "$OC_BIN" serve --hostname 127.0.0.1 --port 4096 --cors http://localhost:3000 --cors https://obbjde-rgb.github.io --cors http://127.0.0.1:3000 --print-logs >/tmp/opencode-serve.log 2>&1 &
   OC_PID=$!; sleep 2
 fi
 for i in $(seq 1 20); do curl -s --connect-timeout 1 --max-time 2 http://127.0.0.1:4096/session >/dev/null 2>&1 && break; sleep 1; done

@@ -12,6 +12,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { publicAsset } from '../lib/publicAsset';
 
 interface PlatformMetaResponse {
   ok: boolean;
@@ -106,6 +107,15 @@ export const PlatformGuideShowcaseModal: React.FC<PlatformGuideShowcaseModalProp
     }
   };
 
+  // Meta asset URLs may be root-relative (from a local backend) — re-base them
+  // so they also resolve under the GitHub Pages sub-path.
+  const resolveMetaAsset = (u: string): string => {
+    if (/^https?:\/\//i.test(u)) return u;
+    const base = import.meta.env.BASE_URL || '/';
+    if (u.startsWith(base)) return u;
+    return publicAsset(u.replace(/^\/+/, ''));
+  };
+
   const urlRows = meta
     ? [
         { key: 'dev', label: 'بيئة التطوير (Dev)', url: meta.urls.dev, probe: meta.probes.dev },
@@ -121,7 +131,7 @@ export const PlatformGuideShowcaseModal: React.FC<PlatformGuideShowcaseModalProp
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-800 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
-              src="/pwa-192x192.png"
+              src={publicAsset('pwa-192x192.png')}
               alt="شعار مداد الرحمن"
               referrerPolicy="no-referrer"
               className="w-8 h-8 rounded-lg border border-emerald-500/30 object-cover shrink-0"
@@ -341,19 +351,19 @@ export const PlatformGuideShowcaseModal: React.FC<PlatformGuideShowcaseModalProp
                 <h4 className="text-xs font-bold text-slate-900 dark:text-white mb-2">حزمة الأيقونات الاحترافية المولدة</h4>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
                   {[
-                    { src: '/icon.svg', label: 'SVG شعار' },
-                    { src: '/pwa-192x192.png', label: 'PWA 192px' },
-                    { src: '/pwa-512x512.png', label: 'PWA 512px' },
-                    { src: '/pwa-maskable-512x512.png', label: 'Maskable' },
-                    { src: '/apple-touch-icon.png', label: 'iOS 180px' },
-                    { src: '/favicon-32x32.png', label: 'Favicon' },
+                    { src: 'icon.svg', label: 'SVG شعار' },
+                    { src: 'pwa-192x192.png', label: 'PWA 192px' },
+                    { src: 'pwa-512x512.png', label: 'PWA 512px' },
+                    { src: 'pwa-maskable-512x512.png', label: 'Maskable' },
+                    { src: 'apple-touch-icon.png', label: 'iOS 180px' },
+                    { src: 'favicon-32x32.png', label: 'Favicon' },
                   ].map((ic) => (
                     <div
                       key={ic.src}
                       className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-2 flex flex-col items-center gap-1.5"
                     >
                       <img
-                        src={ic.src}
+                        src={publicAsset(ic.src)}
                         alt={ic.label}
                         referrerPolicy="no-referrer"
                         className="w-12 h-12 rounded-lg object-cover border border-slate-200 dark:border-slate-700"
@@ -368,7 +378,7 @@ export const PlatformGuideShowcaseModal: React.FC<PlatformGuideShowcaseModalProp
                 <h4 className="text-xs font-bold text-slate-900 dark:text-white mb-2">بطاقة المشاركة الاجتماعية (OpenGraph 1200×630)</h4>
                 <div className="rounded-lg overflow-hidden border border-slate-200 dark:border-slate-800">
                   <img
-                    src="/og-banner.jpg"
+                    src={publicAsset('og-banner.jpg')}
                     alt="بطاقة المشاركة الاجتماعية لمنصة مداد الرحمن"
                     referrerPolicy="no-referrer"
                     className="w-full h-44 sm:h-52 object-cover"
@@ -385,7 +395,7 @@ export const PlatformGuideShowcaseModal: React.FC<PlatformGuideShowcaseModalProp
                       className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 overflow-hidden flex flex-col"
                     >
                       <img
-                        src={sc.url}
+                        src={resolveMetaAsset(sc.url)}
                         alt={sc.title}
                         referrerPolicy="no-referrer"
                         className={`w-full ${sc.kind === 'mobile' ? 'h-56 object-contain bg-slate-950' : 'h-36 object-cover'}`}

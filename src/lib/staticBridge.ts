@@ -1,13 +1,12 @@
+import { handleStaticIslamic } from './staticIslamic';
+import { handleStaticOpenCode, readStaticOpenCodeBaseOverride } from './staticOpencode';
+import { publicAsset } from './publicAsset';
+
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
-const DEFAULT_BACKEND_CANDIDATES = [
-  'http://127.0.0.1:3002',
-  'http://localhost:3002',
-  'http://127.0.0.1:3000',
-  'http://localhost:3000',
-  'http://127.0.0.1:3001',
-  'http://127.0.0.1:3003',
-  'http://127.0.0.1:3004',
-];
+// Only med-loc's own ports. Other local projects (3001/3003/3004) must never
+// be mistaken for this backend: their SPA fallback answers 200 to /api/health,
+// which previously hijacked every API call when port 3002 was stopped.
+const DEFAULT_BACKEND_CANDIDATES = ['http://127.0.0.1:3002', 'http://localhost:3002', 'http://127.0.0.1:3000', 'http://localhost:3000'];
 const BACKEND_STORAGE_KEY = 'midad_backend_url';
 const GEMINI_KEY_STORAGE = 'midad_gemini_api_key_v1';
 const GEMINI_SETTINGS_STORAGE = 'midad_gemini_settings_v1';
@@ -46,6 +45,8 @@ const originalFetch = typeof window !== 'undefined' ? window.fetch.bind(window) 
 
 let backendBase: string | null = null;
 let discovery: Promise<string | null> | null = null;
+let discoveryInFlight = false;
+let discoveryRetryAt = 0;
 
 export function isStaticDeployment(): boolean {
   if (typeof window === 'undefined') return false;
@@ -61,7 +62,14 @@ function readConfiguredBackend(): string {
 }
 
 export function getBackendBase(): string | null {
-  return backendBase || readConfiguredBackend() || DEFAULT_BACKEND_CANDIDATES[0] || null;
+  // Deliberately no dead default: assuming 127.0.0.1:3002 before discovery
+  // rewrote media/EventSource/WebSocket URLs to a stopped server.
+  return backendBase || readConfiguredBackend() || null;
+}
+
+/** True only after a med-loc backend was actually probed and verified alive. */
+export function hasLiveBackend(): boolean {
+  return backendBase !== null;
 }
 
 export function apiAsset(path: string): string {
@@ -74,14 +82,24 @@ export function apiAsset(path: string): string {
 async function probeBackend(base: string): Promise<boolean> {
   if (!originalFetch) return false;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 1500);
+  const timer = setTimeout(() => controller.abort(), 900);
   try {
     const res = await originalFetch(`${base}/api/health`, {
       method: 'GET',
       cache: 'no-store',
       signal: controller.signal,
     });
-    return res.ok;
+    if (!res.ok) return false;
+    // Verify this is really med-loc, not another local app whose SPA
+    // fallback returns 200 HTML for any path. med-loc /api/health always
+    // returns JSON with a numeric cacheEpoch and settings.selectedModel.
+    const data = await res.json().catch(() => null);
+    return (
+      !!data &&
+      typeof data.cacheEpoch === 'number' &&
+      !!data.settings &&
+      typeof data.settings.selectedModel === 'string'
+    );
   } catch {
     return false;
   } finally {
@@ -90,17 +108,30 @@ async function probeBackend(base: string): Promise<boolean> {
 }
 
 function discoverBackend(): Promise<string | null> {
-  if (discovery) return discovery;
+  if (backendBase) return Promise.resolve(backendBase);
+  if (discoveryInFlight && discovery) return discovery;
+  if (discovery && Date.now() < discoveryRetryAt) return discovery;
+  discoveryInFlight = true;
   discovery = (async () => {
-    const configured = readConfiguredBackend();
-    const candidates = configured ? [configured, ...DEFAULT_BACKEND_CANDIDATES] : DEFAULT_BACKEND_CANDIDATES;
-    for (const candidate of Array.from(new Set(candidates))) {
-      if (await probeBackend(candidate)) {
-        backendBase = candidate;
-        return candidate;
+    try {
+      const configured = readConfiguredBackend();
+      const candidates = Array.from(new Set(configured ? [configured, ...DEFAULT_BACKEND_CANDIDATES] : DEFAULT_BACKEND_CANDIDATES));
+      // Probe in parallel (bounded by the 900ms per-probe timeout) instead of
+      // sequentially, so a stopped backend never stalls the page for ~10s.
+      const results = await Promise.all(candidates.map((candidate) => probeBackend(candidate)));
+      const foundIndex = results.findIndex(Boolean);
+      if (foundIndex >= 0) {
+        backendBase = candidates[foundIndex];
+        discoveryRetryAt = 0;
+        return backendBase;
       }
+      // No backend: serve everything locally and only re-probe periodically
+      // (e.g. after the user starts the local servers, a reload also works).
+      discoveryRetryAt = Date.now() + 30000;
+      return null;
+    } finally {
+      discoveryInFlight = false;
     }
-    return null;
   })();
   return discovery;
 }
@@ -626,11 +657,97 @@ const platformMeta = () =>
     },
     probes: { dev: null, pre: null },
     assets: {
-      icons: ['icon.svg', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'apple-touch-icon.png', 'favicon.ico'],
-      ogBanner: 'og-banner.jpg',
-      screenshots: [],
+      icons: [
+        publicAsset('icon.svg'),
+        publicAsset('pwa-192x192.png'),
+        publicAsset('pwa-512x512.png'),
+        publicAsset('pwa-maskable-512x512.png'),
+        publicAsset('apple-touch-icon.png'),
+        publicAsset('favicon.ico'),
+      ],
+      ogBanner: publicAsset('og-banner.jpg'),
+      screenshots: [
+        { title: 'بيئة OpenCode والبث المباشر SSE', url: publicAsset('screenshots/opencode-cockpit.png'), kind: 'desktop' },
+        { title: 'واجهة الهاتف الداكنة (حقيقية)', url: publicAsset('screenshots/mobile-dark.jpg'), kind: 'mobile' },
+        { title: 'واجهة الهاتف الفاتحة (حقيقية)', url: publicAsset('screenshots/mobile-light.jpg'), kind: 'mobile' },
+        ...Array.from({ length: 11 }, (_, i) => ({
+          title: `لقطة حقيقية من التطبيق — ${i + 1}`,
+          url: publicAsset(`screenshots/app-${String(i + 1).padStart(2, '0')}.jpg`),
+          kind: 'mobile',
+        })),
+      ],
     },
   });
+
+async function handleGeminiTts(init?: RequestInit): Promise<Response> {
+  const key = readGeminiKey();
+  if (!key) {
+    return jsonResponse(
+      { ok: false, error: 'مفتاح Gemini API غير مضبوط. يرجى إضافته من الإعدادات أو ضبط GEMINI_API_KEY.' },
+      401,
+    );
+  }
+  const body = await readJsonBody(init);
+  const text = String(body?.text || '')
+    .replace(/```[\s\S]*?```/g, ' مقطع برمجي ')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/[#*_~>|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!text) return jsonResponse({ ok: false, error: 'النص مطلوب لتشغيل القارئ الصوتي.' }, 400);
+
+  const settings = readGeminiSettings();
+  const voiceName = typeof body?.voiceName === 'string' && body.voiceName.trim() ? body.voiceName.trim() : settings.ttsVoice || 'Kore';
+  const primaryModel =
+    typeof body?.model === 'string' && body.model.trim() ? body.model.trim() : settings.ttsPrimaryModel || 'gemini-3.8-flash-tts';
+  const fallbackModel = settings.ttsFallbackModel || 'gemini-3.8-flash-lite-tts';
+
+  const generate = async (model: string) => {
+    const response = await geminiFetch(`models/${encodeURIComponent(model)}:generateContent`, key, {
+      contents: [{ role: 'user', parts: [{ text }] }],
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } },
+      },
+    });
+    if (!response.ok) {
+      const msg = await response.text().catch(() => '');
+      throw new Error(msg || `Gemini error ${response.status}`);
+    }
+    const data = await response.json().catch(() => ({}));
+    const audioPart = (data?.candidates?.[0]?.content?.parts || []).find((p: any) => Boolean(p?.inlineData?.data));
+    if (!audioPart?.inlineData?.data) throw new Error(`النموذج ${model} لم يرجع بيانات صوتية.`);
+    return {
+      ok: true,
+      audioBase64: audioPart.inlineData.data as string,
+      mimeType: (audioPart.inlineData.mimeType as string) || 'audio/wav',
+      model,
+      voiceName,
+    };
+  };
+
+  try {
+    try {
+      return jsonResponse(await generate(primaryModel));
+    } catch (primaryErr) {
+      if (fallbackModel && fallbackModel !== primaryModel) return jsonResponse(await generate(fallbackModel));
+      throw primaryErr;
+    }
+  } catch (err) {
+    const rawMessage = err instanceof Error ? err.message : 'فشل توليد الصوت من Gemini TTS.';
+    const isAuthError =
+      rawMessage.includes('PERMISSION_DENIED') || rawMessage.includes('API_KEY_INVALID') || rawMessage.includes('401') || rawMessage.includes('403');
+    return jsonResponse(
+      {
+        ok: false,
+        error: isAuthError
+          ? 'تم رفض مفتاح Gemini API أو أنه غير صالح. يرجى التحقق من GEMINI_API_KEY في Settings > Secrets.'
+          : rawMessage,
+      },
+      isAuthError ? 403 : 500,
+    );
+  }
+}
 
 const handlers: Record<string, (path: string, init?: RequestInit) => Promise<Response>> = {
   '/api/health': async () => jsonResponse({ ok: true, status: 'ok', mode: 'static' }),
@@ -649,6 +766,7 @@ const handlers: Record<string, (path: string, init?: RequestInit) => Promise<Res
   '/api/gemini/models': async () => handleGeminiModels(),
   '/api/gemini/task-test': async (_path, init) => handleTaskTest(init),
   '/api/gemini/tools-chat/stream': async (_path, init) => handleToolsChatStream(init),
+  '/api/gemini/tts': async (_path, init) => handleGeminiTts(init),
   '/api/gemini/live/status': async () =>
     jsonResponse({
       ok: true,
@@ -673,15 +791,100 @@ const handlers: Record<string, (path: string, init?: RequestInit) => Promise<Res
   '/api/shared-space': async (path, init) => handleSharedSpace(path, init),
 };
 
+// --- OpenCode serve discovery (bridge 4098 preferred, then direct 4096) ---
+let opencodeBase: string | null = null;
+let opencodeInFlight = false;
+let opencodeRetryAt = 0;
+let opencodeDiscovery: Promise<string | null> | null = null;
+
+function resetOpencodeBase() {
+  opencodeBase = null;
+  opencodeDiscovery = null;
+  opencodeRetryAt = Date.now() + 15000;
+}
+
+async function probeOpenCodeCandidate(base: string, healthPath: string, validate: (d: any) => boolean): Promise<boolean> {
+  if (!originalFetch) return false;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 900);
+  try {
+    const res = await originalFetch(`${base}${healthPath}`, { method: 'GET', cache: 'no-store', signal: controller.signal });
+    if (!res.ok) return false;
+    const data = await res.json().catch(() => null);
+    return validate(data);
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function discoverOpenCodeBase(): Promise<string | null> {
+  if (opencodeBase) return Promise.resolve(opencodeBase);
+  if (opencodeInFlight && opencodeDiscovery) return opencodeDiscovery;
+  if (opencodeDiscovery && Date.now() < opencodeRetryAt) return opencodeDiscovery;
+  const override = readStaticOpenCodeBaseOverride();
+  const candidates: Array<{ base: string; path: string; validate: (d: any) => boolean }> = [];
+  if (override) candidates.push({ base: override, path: '/global/health', validate: (d) => !!d && d.healthy === true });
+  candidates.push(
+    { base: 'http://127.0.0.1:4098', path: '/__bridge_health', validate: (d) => !!d && d.ok === true },
+    { base: 'http://localhost:4098', path: '/__bridge_health', validate: (d) => !!d && d.ok === true },
+    { base: 'http://127.0.0.1:4096', path: '/global/health', validate: (d) => !!d && d.healthy === true },
+    { base: 'http://localhost:4096', path: '/global/health', validate: (d) => !!d && d.healthy === true },
+  );
+  opencodeInFlight = true;
+  opencodeDiscovery = (async () => {
+    try {
+      const results = await Promise.all(candidates.map((c) => probeOpenCodeCandidate(c.base, c.path, c.validate)));
+      const idx = results.findIndex(Boolean);
+      if (idx >= 0) {
+        opencodeBase = candidates[idx].base;
+        opencodeRetryAt = 0;
+        return opencodeBase;
+      }
+      opencodeRetryAt = Date.now() + 20000;
+      return null;
+    } finally {
+      opencodeInFlight = false;
+    }
+  })();
+  return opencodeDiscovery;
+}
+
 async function handleLocal(path: string, init?: RequestInit): Promise<Response> {
   const clean = path.split('?')[0];
+  if (clean.startsWith('/api/opencode/') && originalFetch) {
+    // connect-local must work even before any base is discovered (probing is
+    // its whole job), so try it against the configured/default serve URL.
+    if (clean === '/api/opencode/connect-local') {
+      const direct = await handleStaticOpenCode(path, init, {
+        base: readStaticOpenCodeBaseOverride() || 'http://127.0.0.1:4096',
+        fetchFn: originalFetch,
+        invalidateBase: resetOpencodeBase,
+      }).catch(() => null);
+      if (direct) return direct;
+    } else {
+      const base = await discoverOpenCodeBase().catch(() => null);
+      if (base) {
+        const direct = await handleStaticOpenCode(path, init, {
+          base,
+          fetchFn: originalFetch,
+          invalidateBase: resetOpencodeBase,
+        }).catch(() => null);
+        if (direct) return direct;
+      }
+    }
+  }
   const handler = handlers[clean];
   if (handler) return handler(path, init);
+  if (clean.startsWith('/api/islamic/') && originalFetch) {
+    return handleStaticIslamic(path, init, originalFetch);
+  }
   if (clean.startsWith('/api/shared-space/')) return handleSharedSpace(clean, init);
   if (clean.startsWith('/api/chat-logs')) return handleChatLogs(clean, init);
   return jsonResponse(
     {
-      error: 'هذه الميزة تحتاج إلى تشغيل الخادم المحلي للمنصة (المنفذ 3002) لتشغيل OpenCode والأدوات.',
+      error: 'هذه الميزة (OpenCode/مساحة العمل) تحتاج إلى تشغيل الخادم المحلي للمنصة (المنفذ 3002). بقية أقسام الموقع تعمل مباشرةً دون خادم محلي.',
       code: 'backend_required',
       hint: 'شغّل start-all-3001-3004.sh أو npm run dev ثم أعد تحميل الصفحة.',
     },
@@ -690,7 +893,8 @@ async function handleLocal(path: string, init?: RequestInit): Promise<Response> 
 }
 
 function rewriteToBackend(url: string, protocol: 'http' | 'ws'): string {
-  const base = getBackendBase();
+  // Only rewrite to a backend that was actually discovered and verified.
+  const base = backendBase;
   if (!base) return url;
   try {
     const parsed = new URL(url, window.location.href);
@@ -709,11 +913,74 @@ function patchRealtime() {
   if (typeof window === 'undefined') return;
   const NativeEventSource = window.EventSource;
   if (NativeEventSource) {
-    const Wrapped = function (this: any, url: string, options?: EventSourceInit) {
-      return new NativeEventSource(rewriteToBackend(url, 'http'), options);
-    } as any;
-    Wrapped.prototype = NativeEventSource.prototype;
-    (window as any).EventSource = Wrapped;
+    // Deferred EventSource: waits for backend discovery instead of instantly
+    // hammering a possibly-dead http://127.0.0.1:3002 (browser auto-retries
+    // forever, spamming the console and draining battery on mobile).
+    // Without a verified backend it stays inert and never reconnects;
+    // with one it forwards all events to listeners registered early.
+    class DeferredEventSource {
+      onmessage: ((ev: MessageEvent) => void) | null = null;
+      onerror: ((ev: Event) => void) | null = null;
+      onopen: ((ev: Event) => void) | null = null;
+      readyState = 0;
+      url = '';
+      withCredentials = false;
+      private real: EventSource | null = null;
+      private closed = false;
+      private listeners = new Map<string, Set<EventListener>>();
+
+      constructor(url: string, options?: EventSourceInit) {
+        this.url = url;
+        this.withCredentials = Boolean(options?.withCredentials);
+        void (async () => {
+          const base = await discoverBackend().catch(() => null);
+          if (this.closed || !base) {
+            this.readyState = 2;
+            return;
+          }
+          const real = new NativeEventSource(rewriteToBackend(this.url, 'http'), options);
+          this.real = real;
+          real.onopen = (ev) => {
+            this.readyState = 1;
+            this.onopen?.(ev);
+          };
+          real.onerror = (ev) => {
+            if (real.readyState === 2) this.readyState = 2;
+            this.onerror?.(ev);
+          };
+          real.onmessage = (ev) => {
+            this.onmessage?.(ev);
+          };
+          for (const [name, fns] of this.listeners) {
+            for (const fn of fns) real.addEventListener(name, fn);
+          }
+        })();
+      }
+
+      addEventListener(type: string, listener: EventListener) {
+        if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+        this.listeners.get(type)!.add(listener);
+        this.real?.addEventListener(type, listener);
+      }
+
+      removeEventListener(type: string, listener: EventListener) {
+        this.listeners.get(type)?.delete(listener);
+        this.real?.removeEventListener(type, listener);
+      }
+
+      dispatchEvent(_event: Event): boolean {
+        return false;
+      }
+
+      close() {
+        this.closed = true;
+        this.readyState = 2;
+        this.real?.close();
+        this.real = null;
+      }
+    }
+    // NOTE: class prototypes are read-only — assign the class itself.
+    (window as any).EventSource = DeferredEventSource;
   }
 
   const NativeWebSocket = window.WebSocket;
@@ -749,7 +1016,10 @@ export function installStaticBridge(): void {
       try {
         return await originalFetch(`${backendBase}${apiPath}`, init);
       } catch {
+        // Backend just died (e.g. local servers stopped): fall back to the
+        // built-in static handlers immediately instead of hanging.
         backendBase = null;
+        discoveryRetryAt = Date.now() + 15000;
       }
     }
 

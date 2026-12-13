@@ -731,7 +731,20 @@ export async function initOpenCodeRuntime(appPort?: number): Promise<void> {
           const logOut = fs.openSync(logPath, 'a');
           const proc = spawn(
             opencodeBin,
-            ['serve', '--hostname', runtimeState.localServeHost, '--port', String(runtimeState.localServePort)],
+            [
+              'serve',
+              '--hostname',
+              runtimeState.localServeHost,
+              '--port',
+              String(runtimeState.localServePort),
+              // Allow the static GitHub Pages UI to talk to this serve directly
+              '--cors',
+              'https://obbjde-rgb.github.io',
+              '--cors',
+              'http://localhost:3000',
+              '--cors',
+              'http://127.0.0.1:3000',
+            ],
             {
               cwd: PROJECT_ROOT,
               env: childEnv,

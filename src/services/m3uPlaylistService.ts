@@ -1,3 +1,6 @@
+import { hasLiveBackend, isStaticDeployment } from '../lib/staticBridge';
+import { publicAsset } from '../lib/publicAsset';
+
 export interface M3uPlaylistItem {
   id: string;
   index: number;
@@ -93,7 +96,7 @@ function buildDemoResponse(requestedUrl: string): M3uPlaylistResponse {
     name: stream.name,
     url: stream.url,
     group: stream.group,
-    logo: '/icon.svg',
+    logo: publicAsset('icon.svg'),
     duration: -1,
     tvgId: 'midad-demo',
     tvgName: stream.name,
@@ -165,6 +168,9 @@ function parseM3uText(text: string, baseUrl: string): M3uPlaylistItem[] {
 }
 
 export function m3uProxyUrl(rawUrl: string): string {
+  // On the static (GitHub Pages) deployment without a verified local backend
+  // there is no proxy to route through — play the stream directly.
+  if (isStaticDeployment() && !hasLiveBackend()) return rawUrl;
   return `/api/m3u/proxy?url=${encodeURIComponent(rawUrl)}`;
 }
 
@@ -173,19 +179,8 @@ export function isM3uHlsUrl(rawUrl: string): boolean {
 }
 
 export async function loadM3uPlaylist(rawUrl: string): Promise<M3uPlaylistResponse> {
-  let res: Response | null = null;
-  try {
-    res = await fetch(`/api/m3u/playlist?url=${encodeURIComponent(rawUrl)}`, {
-      headers: { Accept: 'application/json' },
-    });
-  } catch {
-    res = null;
-  }
-
-  const contentType = res?.headers.get('content-type') || '';
-  if (!res || !contentType.includes('application/json')) {
+  const tryDirect = async (): Promise<M3uPlaylistResponse | null> => {
     if (isDemoUrl(rawUrl)) return buildDemoResponse(rawUrl);
-
     try {
       const direct = await fetch(rawUrl, {
         headers: { Accept: 'application/x-mpegURL, audio/x-mpegurl, text/plain, */*' },
@@ -209,20 +204,66 @@ export async function loadM3uPlaylist(rawUrl: string): Promise<M3uPlaylistRespon
     } catch {
       // CORS or network failure on the direct fallback.
     }
+    return null;
+  };
 
+  let res: Response | null = null;
+  try {
+    res = await fetch(`/api/m3u/playlist?url=${encodeURIComponent(rawUrl)}`, {
+      headers: { Accept: 'application/json' },
+    });
+  } catch {
+    res = null;
+  }
+
+  const contentType = res?.headers.get('content-type') || '';
+  if (!res || !contentType.includes('application/json')) {
+    const direct = await tryDirect();
+    if (direct) return direct;
     throw new Error('مسارات M3U غير مفعّلة على الخادم الحالي. أعد تشغيل المنصة (start.sh) لتفعيلها.');
   }
 
-  let payload: M3uPlaylistResponse | { ok: false; error?: string };
+  let payload: M3uPlaylistResponse | { ok: false; error?: string; code?: string };
   try {
     payload = (await res.json()) as M3uPlaylistResponse;
   } catch {
+    const direct = await tryDirect();
+    if (direct) return direct;
     throw new Error(`تعذر قراءة استجابة الخادم (HTTP ${res.status}).`);
   }
-  if (!res.ok || payload.ok === false) {
+  if (!res.ok || payload.ok === false || (payload as { code?: string }).code === 'backend_required') {
+    // Static deployment without a local backend: fall back to direct
+    // fetch / built-in demo list instead of surfacing the 503 as a dead end.
+    const direct = await tryDirect();
+    if (direct) return direct;
     throw new Error(('error' in payload && payload.error) || `تعذر تحميل اللائحة (HTTP ${res.status}).`);
   }
   return payload as M3uPlaylistResponse;
+}
+
+async function checkM3uStreamDirect(rawUrl: string): Promise<M3uCheckResult> {
+  const start = Date.now();
+  try {
+    const res = await fetch(rawUrl, { method: 'GET', headers: { Accept: '*/*' } });
+    const latencyMs = Date.now() - start;
+    return {
+      ok: res.ok,
+      reachable: res.ok,
+      status: res.status,
+      latencyMs,
+      contentType: res.headers.get('content-type') || undefined,
+      finalUrl: res.url || rawUrl,
+      acceptRanges: res.headers.get('accept-ranges'),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      reachable: false,
+      status: 0,
+      latencyMs: Date.now() - start,
+      error: err instanceof Error ? err.message : 'تعذر فحص الرابط مباشرةً.',
+    };
+  }
 }
 
 export async function checkM3uStream(rawUrl: string): Promise<M3uCheckResult> {
@@ -232,23 +273,20 @@ export async function checkM3uStream(rawUrl: string): Promise<M3uCheckResult> {
     });
     const contentType = res.headers.get('content-type') || '';
     if (!contentType.includes('application/json')) {
-      return {
-        ok: false,
-        reachable: false,
-        status: res.status,
-        latencyMs: 0,
-        error: 'مسارات M3U غير مفعّلة على الخادم الحالي. أعد تشغيل المنصة (start.sh) لتفعيلها.',
-      };
+      return checkM3uStreamDirect(rawUrl);
     }
-    const payload = (await res.json()) as M3uCheckResult;
+    const payload = (await res.json().catch(() => null)) as (M3uCheckResult & { code?: string }) | null;
+    if (!payload || payload.code === 'backend_required') {
+      return checkM3uStreamDirect(rawUrl);
+    }
     return payload;
   } catch (err) {
-    return {
+    return checkM3uStreamDirect(rawUrl).catch(() => ({
       ok: false,
       reachable: false,
       status: 0,
       latencyMs: 0,
       error: err instanceof Error ? err.message : 'تعذر فحص الرابط.',
-    };
+    }));
   }
 }
