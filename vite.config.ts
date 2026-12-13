@@ -6,7 +6,10 @@ import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
+  const isGitHubPages = process.env.GITHUB_PAGES === 'true';
+  const base = isGitHubPages ? '/med-loc/' : '/';
   return {
+    base,
     plugins: [
       react(),
       tailwindcss(),
@@ -22,7 +25,7 @@ export default defineConfig(() => {
           'screenshots/*.jpg',
         ],
         manifest: {
-          id: '/',
+          id: base,
           name: 'مداد الرحمن — المنصة الإسلامية والبرمجية الشاملة',
           short_name: 'مداد الرحمن',
           description:
@@ -33,24 +36,24 @@ export default defineConfig(() => {
           background_color: '#070A0F',
           display: 'standalone',
           orientation: 'any',
-          start_url: '/',
-          scope: '/',
+          start_url: base,
+          scope: base,
           categories: ['education', 'developer', 'productivity', 'books'],
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: base + 'pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: base + 'pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: base + 'pwa-maskable-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -58,98 +61,98 @@ export default defineConfig(() => {
           ],
           screenshots: [
             {
-              src: '/screenshots/opencode-cockpit.png',
+              src: base + 'screenshots/opencode-cockpit.png',
               sizes: '960x540',
               type: 'image/png',
               form_factor: 'wide',
               label: 'بيئة OpenCode مع بث SSE المباشر والأدوات الـ 58 وشريط الأذونات',
             },
             {
-              src: '/screenshots/mobile-dark.jpg',
+              src: base + 'screenshots/mobile-dark.jpg',
               sizes: '720x1560',
               type: 'image/jpeg',
               form_factor: 'narrow',
               label: 'واجهة الهاتف الداكنة — محادثة Gemini والأدوات الـ 13',
             },
             {
-              src: '/screenshots/mobile-light.jpg',
+              src: base + 'screenshots/mobile-light.jpg',
               sizes: '720x1560',
               type: 'image/jpeg',
               form_factor: 'narrow',
               label: 'واجهة الهاتف الفاتحة — متابعة مظهر الجهاز تلقائياً',
             },
             {
-              src: '/screenshots/app-01.jpg',
+              src: base + 'screenshots/app-01.jpg',
               sizes: '1080x2340',
               type: 'image/jpeg',
               form_factor: 'narrow',
               label: 'لقطة حقيقية من التطبيق — 1',
             },
             {
-              src: '/screenshots/app-02.jpg',
+              src: base + 'screenshots/app-02.jpg',
               sizes: '1080x2340',
               type: 'image/jpeg',
               form_factor: 'narrow',
               label: 'لقطة حقيقية من التطبيق — 2',
             },
             {
-              src: '/screenshots/app-03.jpg',
+              src: base + 'screenshots/app-03.jpg',
               sizes: '1080x2340',
               type: 'image/jpeg',
               form_factor: 'narrow',
               label: 'لقطة حقيقية من التطبيق — 3',
             },
             {
-              src: '/screenshots/app-04.jpg',
+              src: base + 'screenshots/app-04.jpg',
               sizes: '1080x2340',
               type: 'image/jpeg',
               form_factor: 'narrow',
               label: 'لقطة حقيقية من التطبيق — 4',
             },
             {
-              src: '/screenshots/app-05.jpg',
+              src: base + 'screenshots/app-05.jpg',
               sizes: '1080x2340',
               type: 'image/jpeg',
               form_factor: 'narrow',
               label: 'لقطة حقيقية من التطبيق — 5',
             },
             {
-              src: '/screenshots/app-06.jpg',
+              src: base + 'screenshots/app-06.jpg',
               sizes: '1080x2340',
               type: 'image/jpeg',
               form_factor: 'narrow',
               label: 'لقطة حقيقية من التطبيق — 6',
             },
             {
-              src: '/screenshots/app-07.jpg',
+              src: base + 'screenshots/app-07.jpg',
               sizes: '1080x2340',
               type: 'image/jpeg',
               form_factor: 'narrow',
               label: 'لقطة حقيقية من التطبيق — 7',
             },
             {
-              src: '/screenshots/app-08.jpg',
+              src: base + 'screenshots/app-08.jpg',
               sizes: '1080x2340',
               type: 'image/jpeg',
               form_factor: 'narrow',
               label: 'لقطة حقيقية من التطبيق — 8',
             },
             {
-              src: '/screenshots/app-09.jpg',
+              src: base + 'screenshots/app-09.jpg',
               sizes: '1080x2340',
               type: 'image/jpeg',
               form_factor: 'narrow',
               label: 'لقطة حقيقية من التطبيق — 9',
             },
             {
-              src: '/screenshots/app-10.jpg',
+              src: base + 'screenshots/app-10.jpg',
               sizes: '1080x2340',
               type: 'image/jpeg',
               form_factor: 'narrow',
               label: 'لقطة حقيقية من التطبيق — 10',
             },
             {
-              src: '/screenshots/app-11.jpg',
+              src: base + 'screenshots/app-11.jpg',
               sizes: '1080x2340',
               type: 'image/jpeg',
               form_factor: 'narrow',

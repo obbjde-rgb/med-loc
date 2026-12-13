@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Check, Copy, Download, ExternalLink, FileText, Play } from 'lucide-react';
+import { apiAsset } from '../lib/staticBridge';
 
 interface RichMediaPreviewProps {
   content: string;
@@ -28,7 +29,7 @@ const EXT_KIND: Record<string, MediaKind> = {
 const LOCAL_ROOT = /^\/(?:root|home|tmp|var|mnt|media|Users|app|workspace|content|data|opt|srv|etc)\//;
 
 function mediaEndpoint(pathValue: string): string {
-  return `/api/media?path=${encodeURIComponent(pathValue)}`;
+  return apiAsset(`/api/media?path=${encodeURIComponent(pathValue)}`);
 }
 
 function stripTrailing(raw: string): string {
