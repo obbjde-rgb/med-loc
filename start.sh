@@ -19,6 +19,8 @@ fi
 for i in $(seq 1 20); do curl -s --connect-timeout 1 --max-time 2 http://127.0.0.1:4096/session >/dev/null 2>&1 && break; sleep 1; done
 kill -0 "$OC_PID" 2>/dev/null || { echo "فشل تشغيل OpenCode:"; cat /tmp/opencode-serve.log; exit 1; }
 echo "OpenCode يعمل على: http://127.0.0.1:4096"
+bash ./start-opencode-bridge.sh || true
+echo "جسر GitHub Pages OpenCode: http://127.0.0.1:4098 (يبقى بعد إيقاف سيرفرات المنصة)"
 export CHAT_TOKEN="${CHAT_TOKEN:-midad-ra7man-8788}"
 setsid nohup bash ./scripts/chatui-8788.sh >/dev/null 2>&1 &
 echo "دردشة 8788: http://127.0.0.1:8788/?t=${CHAT_TOKEN}"

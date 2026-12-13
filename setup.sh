@@ -33,6 +33,7 @@ fi
 for i in $(seq 1 20); do curl -s --connect-timeout 1 --max-time 2 http://127.0.0.1:4096/session >/dev/null 2>&1 && break; sleep 1; done
 kill -0 "$OC_PID" 2>/dev/null || { echo "فشل تشغيل OpenCode:"; cat /tmp/opencode-serve.log; exit 1; }
 echo "OpenCode يعمل على: http://127.0.0.1:4096"
+bash ./start-opencode-bridge.sh || true
 echo "المنصة جاهزة! افتح المتصفح على: http://127.0.0.1:3000"
 if [ -f "dist/index.html" ] && grep -q '"start"' package.json; then NODE_ENV=production npm run start; else npm run dev; fi
 S

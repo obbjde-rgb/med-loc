@@ -24,6 +24,7 @@ if [ -n "${OPENCODE_BIN}" ]; then
   OPENCODE_PID=$!
   trap 'kill ${OPENCODE_PID} 2>/dev/null || true' EXIT
   sleep 2
+  bash ./start-opencode-bridge.sh || true
 else
   echo "[Midad Local] opencode CLI not found; runtime will initialize local server on ${OPENCODE_HOST}:${OPENCODE_PORT}."
 fi

@@ -14,8 +14,9 @@ if curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$PORT/__bridge_health"; t
   exit 0
 fi
 
+# Supervised loop: restart the bridge automatically if it ever exits.
 setsid env OPENCODE_BRIDGE_PORT="$PORT" OPENCODE_SERVER_URL="${OPENCODE_SERVER_URL:-http://127.0.0.1:4096}" \
-  nohup node scripts/opencode-bridge.mjs >> "$LOGFILE" 2>&1 < /dev/null &
+  bash -c 'while true; do node scripts/opencode-bridge.mjs; sleep 1; done' >> "$LOGFILE" 2>&1 < /dev/null &
 echo $! > "$PIDFILE"
 sleep 1
 if curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$PORT/__bridge_health"; then
