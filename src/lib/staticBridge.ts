@@ -750,6 +750,116 @@ async function handleGeminiTts(init?: RequestInit): Promise<Response> {
   }
 }
 
+const STATIC_OPENCODE_SYSTEM_PROMPT = [
+  'أنت وكيل OpenCode داخل منصة «مداد الرحمن» في وضع GitHub Pages الثابت (بدون خادم).',
+  'أجب بالعربية الفصحى بإيجاز ووضوح، وقدم خطوات عملية عند الحاجة.',
+  'لا تدّعي تنفيذ أدوات أو أوامر طرفية أو الوصول لملفات المستخدم؛ هذا الوضع محادثة ذكية فقط.',
+].join(' ');
+
+async function handleStaticOpenCodeStream(init?: RequestInit): Promise<Response> {
+  const key = readGeminiKey();
+  if (!key) {
+    return jsonResponse(
+      { error: 'أدخل مفتاح Gemini API من إعدادات المنصة (أيقونة الترس) لتشغيل محادثة OpenCode في نسخة GitHub Pages الثابتة.' },
+      401,
+    );
+  }
+  const body = await readJsonBody(init);
+  const requestId = `static-oc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const sessionId = String(body?.sessionId || requestId);
+  const settings = readGeminiSettings();
+  const model = settings.taskExecutionModel;
+  const contents = toContents(body?.messages);
+  if (!contents.length) {
+    return jsonResponse({ error: 'لا توجد رسائل لإرسالها.' }, 400);
+  }
+  const payload: any = {
+    contents,
+    systemInstruction: { parts: [{ text: STATIC_OPENCODE_SYSTEM_PROMPT }] },
+  };
+  if (body?.enableWebSearch) payload.tools = [{ googleSearch: {} }];
+  if (body?.enableDeepThinking) {
+    payload.generationConfig = { thinkingConfig: { thinkingLevel: 'HIGH' } };
+  }
+
+  const upstream = await geminiFetch(`models/${encodeURIComponent(model)}:streamGenerateContent`, key, payload, true).catch((err) => {
+    return new Response(JSON.stringify({ error: String(err?.message || err) }), { status: 502 });
+  });
+  if (!upstream.ok) {
+    const text = await upstream.text().catch(() => '');
+    let message = text;
+    try {
+      message = JSON.parse(text)?.error?.message || text;
+    } catch {
+      // keep text
+    }
+    return jsonResponse({ error: message || `Gemini error ${upstream.status}` }, upstream.status);
+  }
+
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+  const reader = upstream.body?.getReader();
+  if (!reader) return jsonResponse({ error: 'Gemini stream unavailable' }, 502);
+
+  const streamBody = new ReadableStream({
+    async start(controller) {
+      const push = (data: unknown) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`));
+      push({ type: 'meta', sessionId, serverUrl: 'static-pages', agent: body?.agent || 'build', model });
+      let buffer = '';
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+          for (const line of lines) {
+            if (!line.startsWith('data: ')) continue;
+            let chunk: any;
+            try {
+              chunk = JSON.parse(line.slice(6));
+            } catch {
+              continue;
+            }
+            for (const part of chunk?.candidates?.[0]?.content?.parts || []) {
+              if (typeof part?.text !== 'string') continue;
+              if (part.thought) push({ type: 'thinkingDelta', text: part.text });
+              else push({ type: 'text', text: part.text });
+            }
+            const grounding = chunk?.candidates?.[0]?.groundingMetadata;
+            if (grounding) {
+              push({
+                type: 'sources',
+                sources: (grounding.groundingChunks || [])
+                  .map((item: any) => item?.web)
+                  .filter(Boolean)
+                  .map((web: any) => ({ title: web.title || web.uri, url: web.uri })),
+              });
+            }
+          }
+        }
+        push({ type: 'done', sessionId });
+      } catch (error: any) {
+        push({ type: 'error', message: error?.message || 'تعذر إكمال البث.' });
+        push({ type: 'done', sessionId, error: error?.message || 'stream_failed' });
+      } finally {
+        controller.close();
+      }
+    },
+    cancel() {
+      reader.cancel().catch(() => {});
+    },
+  });
+
+  return new Response(streamBody, {
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
+    },
+  });
+}
+
 const handlers: Record<string, (path: string, init?: RequestInit) => Promise<Response>> = {
   '/api/health': async () => jsonResponse({ ok: true, status: 'ok', mode: 'static' }),
   '/api/platform/meta': async () => platformMeta(),
@@ -789,6 +899,7 @@ const handlers: Record<string, (path: string, init?: RequestInit) => Promise<Res
   '/api/opencode/tools/catalog': async () => jsonResponse({ tools: [] }),
   '/api/opencode/apps': async () => jsonResponse({ apps: [] }),
   '/api/opencode/events': async () => jsonResponse({ events: [] }),
+  '/api/opencode/stream': async (_path, init) => handleStaticOpenCodeStream(init),
   '/api/shared-space': async (path, init) => handleSharedSpace(path, init),
 };
 
